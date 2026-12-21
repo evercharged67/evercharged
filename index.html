@@ -4,215 +4,292 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EVERCHARGED — Gaming</title>
+<title>EVERCHARGED | Esports Portal</title>
+
 <style>
+:root {
+    --green: #a3ff12;
+    --bg: #080a08;
+    --panel: #111511;
+    --text: #f4f7f1;
+    --muted: #929b90;
+}
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
+html {
+    scroll-behavior: smooth;
+}
+
 body {
-    background: #080b12;
-    color: white;
+    background: var(--bg);
+    color: var(--text);
     font-family: Arial, sans-serif;
 }
 
 header {
-    height: 75px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: rgba(8,10,8,.95);
+    border-bottom: 1px solid #293322;
+    padding: 20px 8%;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 8%;
-    background: #0d111c;
-    border-bottom: 1px solid #20283a;
 }
 
 .logo {
     font-size: 25px;
-    font-weight: 900;
+    font-weight: 1000;
     letter-spacing: 2px;
-    color: #53e6ff;
+}
+
+.logo span {
+    color: var(--green);
+}
+
+nav {
+    display: flex;
+    gap: 28px;
 }
 
 nav a {
-    color: #c5cede;
     text-decoration: none;
-    margin-left: 25px;
+    color: #c5cbbf;
+    font-size: 14px;
     transition: .3s;
 }
 
 nav a:hover {
-    color: #53e6ff;
+    color: var(--green);
 }
 
 .hero {
-    min-height: 480px;
+    min-height: 580px;
+    padding: 100px 8%;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    align-items: center;
-    text-align: center;
-    padding: 50px 20px;
     background:
-    radial-gradient(ellipse at 50% 100%, #123d58 0%, transparent 60%),
-    #080b12;
+    radial-gradient(ellipse at 80% 50%, #25420f55, transparent 55%),
+    linear-gradient(120deg,#080a08,#101710);
+    border-bottom: 1px solid #263320;
+}
+
+.tag {
+    color: var(--green);
+    letter-spacing: 4px;
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 25px;
 }
 
 .hero h1 {
-    font-size: clamp(45px, 8vw, 85px);
-    font-weight: 900;
-    letter-spacing: 5px;
+    font-size: clamp(48px, 9vw, 100px);
+    font-weight: 1000;
+    line-height: .95;
+    letter-spacing: -4px;
 }
 
 .hero h1 span {
-    color: #53e6ff;
+    color: var(--green);
 }
 
 .hero p {
-    color: #a9b6c9;
-    margin-top: 20px;
-    font-size: 18px;
+    color: var(--muted);
+    margin-top: 25px;
+    font-size: 17px;
+    line-height: 1.7;
+    max-width: 520px;
 }
 
-.btn {
+.button {
     display: inline-block;
-    margin-top: 30px;
-    padding: 15px 35px;
-    border: none;
-    border-radius: 8px;
-    background: #53e6ff;
-    color: #071018;
-    font-weight: bold;
-    cursor: pointer;
+    margin-top: 35px;
+    padding: 16px 30px;
+    background: var(--green);
+    color: #080a08;
     text-decoration: none;
+    font-weight: 900;
+    border-radius: 5px;
     transition: .3s;
+    width: fit-content;
 }
 
-.btn:hover {
+.button:hover {
     transform: translateY(-4px);
-    box-shadow: 0 0 25px #53e6ff70;
+    box-shadow: 0 0 30px #a3ff1266;
 }
 
 section {
-    padding: 65px 8%;
+    padding: 85px 8%;
+}
+
+.section-label {
+    color: var(--green);
+    font-size: 12px;
+    letter-spacing: 4px;
+    margin-bottom: 12px;
 }
 
 .section-title {
-    font-size: 32px;
-    margin-bottom: 30px;
+    font-size: 36px;
+    margin-bottom: 35px;
 }
 
 .section-title span {
-    color: #53e6ff;
+    color: var(--green);
 }
 
 .games {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fit,minmax(230px,1fr));
     gap: 22px;
 }
 
 .card {
-    background: #111827;
-    border: 1px solid #253247;
-    border-radius: 15px;
-    padding: 30px;
+    background: var(--panel);
+    border: 1px solid #273123;
+    border-radius: 10px;
+    overflow: hidden;
     transition: .3s;
 }
 
 .card:hover {
-    transform: translateY(-7px);
-    border-color: #53e6ff;
+    transform: translateY(-8px);
+    border-color: var(--green);
+    box-shadow: 0 10px 35px #a3ff1210;
 }
 
-.game-icon {
-    font-size: 45px;
-    margin-bottom: 20px;
+.card-top {
+    height: 145px;
+    background: linear-gradient(135deg,#263d16,#101710);
+    display: grid;
+    place-items: center;
+    font-size: 60px;
+}
+
+.card-content {
+    padding: 25px;
 }
 
 .card h3 {
+    font-size: 20px;
     margin-bottom: 12px;
 }
 
 .card p {
-    color: #9eacc0;
+    color: var(--muted);
+    font-size: 14px;
     line-height: 1.6;
 }
 
-.game-button {
-    margin-top: 20px;
-    padding: 11px 20px;
-    background: #182b3d;
-    color: #53e6ff;
-    border: 1px solid #53e6ff;
-    border-radius: 7px;
+.card button {
+    margin-top: 22px;
+    padding: 11px 18px;
+    background: transparent;
+    color: var(--green);
+    border: 1px solid var(--green);
+    border-radius: 4px;
     cursor: pointer;
+    font-weight: bold;
+    transition: .3s;
 }
 
-.game-button:hover {
-    background: #53e6ff;
-    color: #080b12;
+.card button:hover {
+    background: var(--green);
+    color: black;
 }
 
 .clicker {
-    text-align: center;
-    background: #101827;
-    border: 1px solid #263c54;
-    border-radius: 15px;
-    padding: 35px 20px;
     max-width: 550px;
     margin: auto;
+    text-align: center;
+    background: var(--panel);
+    padding: 40px 20px;
+    border: 1px solid #304027;
+    border-radius: 12px;
 }
 
 .score {
-    font-size: 55px;
-    color: #53e6ff;
-    margin: 20px;
-    font-weight: bold;
+    font-size: 70px;
+    font-weight: 900;
+    color: var(--green);
+    margin: 25px;
 }
 
 #clickButton {
-    font-size: 20px;
-    padding: 20px 45px;
+    padding: 18px 35px;
+    background: var(--green);
     border: none;
-    border-radius: 12px;
-    background: #53e6ff;
+    border-radius: 6px;
+    font-size: 17px;
+    font-weight: 900;
     cursor: pointer;
-    font-weight: bold;
+    transition: .2s;
 }
 
 #clickButton:active {
-    transform: scale(.95);
+    transform: scale(.94);
 }
 
 .news {
-    background: #111827;
-    padding: 25px;
-    border-radius: 12px;
-    border-left: 4px solid #53e6ff;
-    color: #bdc9d9;
+    background: var(--panel);
+    border-left: 4px solid var(--green);
+    border-radius: 5px;
+    padding: 30px;
+    color: var(--muted);
+}
+
+.news h3 {
+    color: white;
+    margin-bottom: 12px;
 }
 
 footer {
-    text-align: center;
-    padding: 30px;
-    color: #75849a;
-    background: #0d111c;
-    border-top: 1px solid #20283a;
+    padding: 35px 8%;
+    border-top: 1px solid #273123;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+    color: var(--muted);
+    font-size: 13px;
 }
 
-@media(max-width: 650px) {
+footer span {
+    color: var(--green);
+}
+
+@media(max-width:650px) {
     header {
-        height: auto;
-        padding: 20px;
         flex-direction: column;
-        gap: 18px;
+        gap: 20px;
+        padding: 20px;
     }
 
-    nav a {
-        margin: 0 7px;
-        font-size: 13px;
+    nav {
+        gap: 15px;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .hero {
+        min-height: 450px;
+        padding: 70px 6%;
+    }
+
+    section {
+        padding: 60px 6%;
+    }
+
+    .section-title {
+        font-size: 29px;
     }
 }
 </style>
@@ -221,72 +298,110 @@ footer {
 <body>
 
 <header>
-    <div class="logo">EVERCHARGED</div>
+    <div class="logo">EVER<span>CHARGED</span></div>
+
     <nav>
         <a href="#home">Главная</a>
         <a href="#games">Игры</a>
+        <a href="#mini">Мини-игры</a>
         <a href="#news">Новости</a>
     </nav>
 </header>
 
 <main>
+
 <section class="hero" id="home">
+    <div class="tag">WELCOME TO THE NEXT LEVEL</div>
+
     <h1>EVER<span>CHARGED</span></h1>
-    <p>Твоя игровая вселенная начинается здесь.</p>
-    <a href="#games" class="btn">ИГРАТЬ СЕЙЧАС</a>
+
+    <p>
+        Твоя игровая вселенная.
+        Игры, развлечения и новые возможности.
+        Добро пожаловать на следующий уровень!
+    </p>
+
+    <a href="#games" class="button">ИССЛЕДОВАТЬ ИГРЫ ↗</a>
 </section>
 
 <section id="games">
-    <h2 class="section-title">НАШИ <span>ИГРЫ</span></h2>
+    <div class="section-label">DISCOVER</div>
+    <h2 class="section-title">НАШИ <span>ПРОЕКТЫ</span></h2>
 
     <div class="games">
+
         <div class="card">
-            <div class="game-icon">🎮</div>
-            <h3>Clicker Challenge</h3>
-            <p>Проверь свою скорость и набери как можно больше очков!</p>
-            <button class="game-button" onclick="document.getElementById('mini').scrollIntoView({behavior:'smooth'})">Играть</button>
+            <div class="card-top">🎮</div>
+            <div class="card-content">
+                <h3>Clicker Challenge</h3>
+                <p>Проверь свою скорость и набери рекордное количество очков.</p>
+                <button onclick="document.getElementById('mini').scrollIntoView({behavior:'smooth'})">ИГРАТЬ ↗</button>
+            </div>
         </div>
 
         <div class="card">
-            <div class="game-icon">🚀</div>
-            <h3>Coming Soon</h3>
-            <p>Новые интересные игры скоро появятся на EVERCHARGED.</p>
-            <button class="game-button" onclick="alert('Скоро! Следи за обновлениями.')">Скоро</button>
+            <div class="card-top">⚡</div>
+            <div class="card-content">
+                <h3>Coming Soon</h3>
+                <p>Новые игровые проекты уже в разработке.</p>
+                <button onclick="alert('Скоро на EVERCHARGED!')">СКОРО</button>
+            </div>
         </div>
 
         <div class="card">
-            <div class="game-icon">⚡</div>
-            <h3>More Games</h3>
-            <p>Мы постоянно работаем над новыми игровыми проектами.</p>
-            <button class="game-button" onclick="alert('Новые игры уже в разработке!')">Подробнее</button>
+            <div class="card-top">🚀</div>
+            <div class="card-content">
+                <h3>More Games</h3>
+                <p>Ещё больше интересных развлечений впереди.</p>
+                <button onclick="alert('Следи за обновлениями!')">ПОДРОБНЕЕ</button>
+            </div>
         </div>
+
     </div>
 </section>
 
 <section id="mini">
-    <h2 class="section-title">МИНИ-ИГРА <span>CLICKER</span></h2>
+    <div class="section-label">PLAY NOW</div>
+    <h2 class="section-title">CLICKER <span>CHALLENGE</span></h2>
 
     <div class="clicker">
-        <h3>Сколько раз ты сможешь нажать?</h3>
+        <h3>НАБЕРИ КАК МОЖНО БОЛЬШЕ ОЧКОВ!</h3>
+
         <div class="score" id="score">0</div>
-        <button id="clickButton" onclick="addScore()">НАЖМИ МЕНЯ!</button>
-        <p id="message" style="margin-top:20px;color:#9eacc0">Начни свою игру!</p>
-        <button class="game-button" onclick="resetGame()">Начать заново</button>
+
+        <button id="clickButton" onclick="addScore()">
+            НАЖМИ МЕНЯ!
+        </button>
+
+        <p id="message" style="margin-top:20px;color:#929b90">
+            Твой рекорд начинается здесь.
+        </p>
+
+        <button class="card button" style="margin-top:20px"
+        onclick="resetGame()">
+            НАЧАТЬ ЗАНОВО
+        </button>
     </div>
 </section>
 
 <section id="news">
+    <div class="section-label">LATEST UPDATES</div>
     <h2 class="section-title">ПОСЛЕДНИЕ <span>НОВОСТИ</span></h2>
+
     <div class="news">
-        <h3>⚡ EVERCHARGED запущен!</h3>
-        <p style="margin-top:12px">Добро пожаловать на наш игровой сайт. Это только начало большого проекта!</p>
+        <h3>⚡ EVERCHARGED — NEW ERA</h3>
+        <p>
+            Наш игровой портал развивается.
+            Впереди новые игры, функции и обновления!
+        </p>
     </div>
 </section>
+
 </main>
 
 <footer>
-    <p>© 2026 EVERCHARGED. All rights reserved.</p>
-    <p style="margin-top:10px">POWERED BY GAMING ⚡</p>
+    <div>© 2026 <span>EVERCHARGED</span></div>
+    <div>BUILT FOR GAMERS ⚡</div>
 </footer>
 
 <script>
@@ -294,22 +409,32 @@ let score = 0;
 
 function addScore() {
     score++;
+
     document.getElementById("score").textContent = score;
 
-    if (score === 10) {
+    if(score === 10) {
         document.getElementById("message").textContent =
-        "Отлично! Ты набрал 10 очков!";
-    } else if (score === 50) {
+        "ОТЛИЧНО! 10 ОЧКОВ!";
+    }
+
+    if(score === 50) {
         document.getElementById("message").textContent =
         "НЕВЕРОЯТНО! 50 ОЧКОВ!";
+    }
+
+    if(score === 100) {
+        document.getElementById("message").textContent =
+        "ЛЕГЕНДА! 100 ОЧКОВ!";
     }
 }
 
 function resetGame() {
     score = 0;
-    document.getElementById("score").textContent = 0;
+
+    document.getElementById("score").textContent = "0";
+
     document.getElementById("message").textContent =
-    "Начни свою игру!";
+    "Твой рекорд начинается здесь.";
 }
 </script>
 
