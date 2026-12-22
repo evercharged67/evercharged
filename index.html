@@ -863,5 +863,255 @@ function resetScore() {
 })();
 </script>
 
+<style>
+#dq-game {
+  background:#10151b;color:#fff;padding:24px 12px;
+  border:2px solid #39ff70;border-radius:16px;
+  max-width:1000px;margin:35px auto;text-align:center;
+  font-family:Arial,sans-serif;
+}
+#dq-game h2 {color:#55ff83;font-size:30px;margin:5px}
+#dq-game canvas {
+  display:block;width:100%;max-width:900px;margin:15px auto;
+  background:#171c2b;border:3px solid #39475b;
+  image-rendering:pixelated;border-radius:6px;
+}
+#dq-game button {
+  background:#39e96d;color:#07110a;border:0;border-radius:8px;
+  padding:12px 20px;font-weight:bold;cursor:pointer;margin:5px;
+}
+#dq-game button:hover {background:#8cffaa}
+#dq-game .dq-muted {color:#aab5c4;font-size:14px}
+#dq-game .dq-controls {display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+#dq-game .dq-hidden {display:none}
+#dq-game .dq-panel {padding:12px}
+</style>
+
+<section id="dq-game">
+  <h2>⚔ DUNGEON QUEST</h2>
+  <p class="dq-muted">GIANT BOSS ARENA</p>
+  <div id="dq-menu" class="dq-panel">
+    <h3>Выбери сложность</h3>
+    <button data-dq-diff="easy">ЛЁГКАЯ</button>
+    <button data-dq-diff="normal">НОРМАЛЬНАЯ</button>
+    <button data-dq-diff="hard">СЛОЖНАЯ</button>
+    <p class="dq-muted">Победи трёх гигантских боссов!</p>
+  </div>
+  <div id="dq-play" class="dq-hidden">
+    <div id="dq-info">БОСС 1 / 3</div>
+    <canvas id="dq-canvas" width="900" height="500"></canvas>
+    <div class="dq-controls">
+      <button id="dq-j">J — УДАР</button>
+      <button id="dq-k">K — СИЛЬНЫЙ УДАР</button>
+    </div>
+    <p class="dq-muted">WASD — движение · J — обычный удар · K — сильный удар</p>
+  </div>
+  <div id="dq-end" class="dq-hidden dq-panel">
+    <h2 id="dq-result"></h2>
+    <p id="dq-message"></p>
+    <button id="dq-restart">НАЧАТЬ ЗАНОВО</button>
+  </div>
+</section>
+
+<script>
+(() => {
+ const root=document.getElementById('dq-game');
+ if(root.dataset.ready) return;
+ root.dataset.ready='yes';
+
+ const canvas=root.querySelector('#dq-canvas');
+ const ctx=canvas.getContext('2d');
+ const menu=root.querySelector('#dq-menu');
+ const play=root.querySelector('#dq-play');
+ const end=root.querySelector('#dq-end');
+ const info=root.querySelector('#dq-info');
+
+ const bosses=[
+  {name:'КАМЕННЫЙ ТИТАН',color:'#9299a5',hp:120,size:1.65},
+  {name:'ДРЕВНИЙ ДРАКОН',color:'#44c66b',hp:160,size:1.9},
+  {name:'ТЁМНЫЙ КОЛОСС',color:'#a16be8',hp:210,size:2.2}
+ ];
+ const difficulties={
+  easy:{damage:8,player:150,boss:0.65},
+  normal:{damage:12,player:110,boss:1},
+  hard:{damage:17,player:85,boss:1.45}
+ };
+ let difficulty,player,boss,index,running=false,last=0;
+ let keys={},shake=0,audio=null,attackFlash=0;
+ let particles=[];
+
+ function sound(freq,duration=.1,type='square'){
+  try{
+   audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+   const osc=audio.createOscillator(),gain=audio.createGain();
+   osc.type=type;osc.frequency.value=freq;
+   gain.gain.setValueAtTime(.12,audio.currentTime);
+   gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
+   osc.connect(gain);gain.connect(audio.destination);
+   osc.start();osc.stop(audio.currentTime+duration);
+  }catch(e){}
+ }
+ function start(diff){
+  difficulty=difficulties[diff];
+  index=0;
+  menu.classList.add('dq-hidden');
+  end.classList.add('dq-hidden');
+  play.classList.remove('dq-hidden');
+  nextBoss();
+ }
+ function nextBoss(){
+  player={x:170,y:370,hp:difficulty.player,attack:0,cool:0,inv:0};
+  boss={hp:bosses[index].hp,max:bosses[index].hp,x:680,y:345,attack:1.4,flash:0};
+  particles=[];
+  running=true;
+  info.textContent='БОСС '+(index+1)+' / 3 — '+bosses[index].name;
+ }
+ function finish(win){
+  running=false;
+  play.classList.add('dq-hidden');
+  end.classList.remove('dq-hidden');
+  root.querySelector('#dq-result').textContent=win?'ПОБЕДА! 🏆':'GAME OVER';
+  root.querySelector('#dq-message').textContent=win?
+   'Ты победил всех трёх гигантов! Легенда арены!':
+   'Босс оказался сильнее. Попробуй ещё раз!';
+  sound(win?880:120,.5);
+ }
+ function hit(power){
+  if(!running||player.cool>0)return;
+  const heavy=power==='heavy';
+  player.cool=heavy?.65:.32;
+  player.attack=heavy?.3:.2;
+  sound(heavy?130:260,.12);
+  if(Math.abs(player.x-boss.x)<190){
+   const damage=heavy?32:16;
+   boss.hp=Math.max(0,boss.hp-damage);
+   boss.flash=.18;
+   shake=heavy?12:5;
+   for(let i=0;i<12;i++)particles.push({
+    x:boss.x,y:boss.y-45,vx:(Math.random()-.5)*7,
+    vy:(Math.random()-.5)*7,life:.5
+   });
+   sound(heavy?90:390,.12);
+   if(boss.hp<=0){
+    sound(740,.4);
+    index++;
+    if(index>=3)finish(true);
+    else setTimeout(()=>{if(running)nextBoss()},850);
+   }
+  }
+ }
+ function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+ function drawCharacter(x,y,color,scale=1){
+  ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+  rect(-17,-75,34,34,color);
+  rect(-23,-43,46,42,color);
+  rect(-21,-3,15,28,'#293b62');
+  rect(6,-3,15,28,'#293b62');
+  rect(-29,-40,10,35,color);rect(19,-40,10,35,color);
+  rect(-10,-65,5,5,'#fff');rect(7,-65,5,5,'#fff');
+  rect(-8,-52,16,4,'#111');
+  ctx.restore();
+ }
+ function drawBoss(){
+  const b=bosses[index],s=b.size;
+  ctx.save();ctx.translate(boss.x,boss.y);ctx.scale(s,s);
+  const c=boss.flash>0?'#ffffff':b.color;
+  if(index===0){
+   rect(-48,-160,96,75,c);rect(-65,-85,130,100,c);
+   rect(-90,-75,30,100,c);rect(60,-75,30,100,c);
+   rect(-55,15,35,65,'#626a76');rect(20,15,35,65,'#626a76');
+   rect(-30,-135,12,12,'#ffdf61');rect(18,-135,12,12,'#ffdf61');
+  }else if(index===1){
+   rect(-45,-145,90,75,c);rect(-70,-80,140,90,c);
+   rect(-115,-135,55,18,c);rect(60,-135,55,18,c);
+   rect(-90,-115,25,60,c);rect(65,-115,25,60,c);
+   rect(-55,5,35,75,'#247b4b');rect(20,5,35,75,'#247b4b');
+   rect(-25,-125,12,10,'#ffed6b');rect(15,-125,12,10,'#ffed6b');
+   rect(-80,-170,25,30,c);rect(55,-170,25,30,c);
+  }else{
+   rect(-55,-175,110,95,c);rect(-80,-80,160,100,c);
+   rect(-115,-70,35,105,c);rect(80,-70,35,105,c);
+   rect(-60,15,45,75,'#39304d');rect(15,15,45,75,'#39304d');
+   rect(-32,-145,14,13,'#ff4cdb');rect(18,-145,14,13,'#ff4cdb');
+   rect(-95,-165,35,20,c);rect(60,-165,35,20,c);
+  }
+  ctx.restore();
+ }
+ function draw(){
+  ctx.save();
+  if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.82}
+  rect(0,0,900,500,'#171c2b');
+  for(let i=0;i<9;i++){
+   rect(i*115,70+(i%3)*25,65,3,'#30364b');
+   rect(i*115+30,110+(i%2)*20,3,35,'#30364b');
+  }
+  rect(0,420,900,80,'#343746');
+  for(let i=0;i<900;i+=45)rect(i,420,25,5,'#56566b');
+  // health bars
+  rect(35,25,300,20,'#4b2633');
+  rect(35,25,300*Math.max(0,player.hp/difficulty.player),20,'#46e879');
+  rect(565,25,300,20,'#4b2633');
+  rect(565,25,300*Math.max(0,boss.hp/boss.max),20,'#e64c61');
+  ctx.fillStyle='white';ctx.font='bold 15px Arial';
+  ctx.fillText('ГЕРОЙ '+Math.ceil(player.hp),35,65);
+  ctx.fillText(bosses[index].name,565,65);
+  drawCharacter(player.x,player.y,'#48dfff',1);
+  drawBoss();
+  if(player.attack>0){
+   rect(player.x+22,player.y-55,55,7,'#fff27a');
+  }
+  particles.forEach(p=>rect(p.x,p.y,6,6,'#ffe28a'));
+  ctx.restore();
+ }
+ function update(dt){
+  if(!running)return;
+  player.cool=Math.max(0,player.cool-dt);
+  player.attack=Math.max(0,player.attack-dt);
+  player.inv=Math.max(0,player.inv-dt);
+  boss.flash=Math.max(0,boss.flash-dt);
+  const speed=260*dt;
+  if(keys.a||keys.ArrowLeft)player.x-=speed;
+  if(keys.d||keys.ArrowRight)player.x+=speed;
+  if(keys.w||keys.ArrowUp)player.y-=speed;
+  if(keys.s||keys.ArrowDown)player.y+=speed;
+  player.x=Math.max(45,Math.min(850,player.x));
+  player.y=Math.max(300,Math.min(415,player.y));
+  boss.attack-=dt;
+  if(boss.attack<=0){
+   boss.attack=1.8/difficulty.boss;
+   if(Math.abs(player.x-boss.x)<250&&player.inv<=0){
+    player.hp=Math.max(0,player.hp-difficulty.damage);
+    player.inv=.7;shake=9;
+    sound(75,.2);
+    if(player.hp<=0){finish(false);return}
+   }
+  }
+  particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.life-=dt});
+  particles=particles.filter(p=>p.life>0);
+  draw();
+ }
+ function loop(t){
+  const dt=Math.min((t-last)/1000||0,.04);last=t;
+  update(dt);
+  if(running)requestAnimationFrame(loop);
+ }
+ root.querySelectorAll('[data-dq-diff]').forEach(btn=>{
+  btn.addEventListener('click',()=>{start(btn.dataset.dqDiff);last=0;requestAnimationFrame(loop)});
+ });
+ root.querySelector('#dq-restart').onclick=()=>{start('normal');last=0;requestAnimationFrame(loop)};
+ root.querySelector('#dq-j').onclick=()=>hit('normal');
+ root.querySelector('#dq-k').onclick=()=>hit('heavy');
+ window.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','j','k'].includes(k))e.preventDefault();
+  keys[k]=true;
+  if(k==='j'&&!e.repeat)hit('normal');
+  if(k==='k'&&!e.repeat)hit('heavy');
+ });
+ window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false});
+ draw();
+})();
+</script>
+
 </body>
 </html>
