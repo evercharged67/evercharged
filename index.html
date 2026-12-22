@@ -863,5 +863,461 @@ function resetScore() {
 })();
 </script>
 
+<style>
+#dq-game{max-width:1000px;margin:35px auto;padding:22px 12px;background:#101728;color:#fff;border:2px solid #39ff78;border-radius:18px;text-align:center;font-family:Arial,sans-serif;box-shadow:0 0 28px #39ff7830}
+#dq-game h2{font-size:32px;color:#6cff9a;text-shadow:0 0 14px #39ff78}
+#dq-game canvas{display:block;width:100%;max-width:900px;margin:15px auto;border:3px solid #536b83;border-radius:10px;image-rendering:pixelated;cursor:crosshair}
+#dq-game button{background:linear-gradient(135deg,#6cff9a,#18b95c);color:#07150c;border:0;border-radius:9px;padding:12px 19px;margin:5px;font-weight:bold;cursor:pointer}
+#dq-game button:hover{filter:brightness(1.15)}
+#dq-game .dq-hide{display:none}
+#dq-game .dq-muted{color:#b6c4d5;font-size:14px}
+#dq-game .dq-panel{padding:14px}
+#dq-game .dq-status{display:flex;justify-content:space-around;gap:10px;flex-wrap:wrap;color:#9cffb4;font-weight:bold}
+</style>
+
+<section id="dq-game">
+<h2>⚔ DUNGEON QUEST</h2>
+<p class="dq-muted">GIANT BOSS ARENA</p>
+
+<div id="dq-menu" class="dq-panel">
+<h3>ВЫБЕРИ СЛОЖНОСТЬ</h3>
+<button data-dq-start="easy">ЛЁГКАЯ</button>
+<button data-dq-start="normal">НОРМАЛЬНАЯ</button>
+<button data-dq-start="hard">СЛОЖНАЯ</button>
+<p id="dq-record" class="dq-muted"></p>
+<button id="dq-continue" class="dq-hide">ПРОДОЛЖИТЬ</button>
+<p class="dq-muted">Победи трёх гигантов и стань легендой!</p>
+</div>
+
+<div id="dq-play" class="dq-hide">
+<div class="dq-status">
+<span id="dq-stage">БОСС 1 / 3</span>
+<span id="dq-hp">❤️ 120</span>
+<span id="dq-bhp">БОСС: 150</span>
+</div>
+<canvas id="dq-canvas" width="900" height="500"></canvas>
+<p class="dq-muted">W A S D — движение · ЛЕВАЯ КНОПКА МЫШИ — удар мечом</p>
+<p class="dq-muted">Кликай по игровому полю, чтобы атаковать босса.</p>
+</div>
+
+<div id="dq-end" class="dq-panel dq-hide">
+<h2 id="dq-result"></h2>
+<p id="dq-message"></p>
+<button id="dq-again">НАЧАТЬ ЗАНОВО</button>
+<button id="dq-menu-button">В МЕНЮ</button>
+</div>
+</section>
+
+<script>
+(()=>{
+const root=document.getElementById('dq-game');
+if(root.dataset.dqReady)return;
+root.dataset.dqReady='yes';
+
+const $=s=>root.querySelector(s);
+const canvas=$('#dq-canvas');
+const ctx=canvas.getContext('2d');
+const W=900,H=500;
+
+const bosses=[
+ {name:'КАМЕННЫЙ ТИТАН',hp:160,color:'#9aa9b9',eye:'#ffe66d',type:0},
+ {name:'ДРЕВНИЙ ДРАКОН',hp:190,color:'#42c979',eye:'#fff36b',type:1},
+ {name:'ТЁМНЫЙ КОЛОСС',hp:230,color:'#9566cf',eye:'#ff65d9',type:2}
+];
+const modes={
+ easy:{hp:150,damage:9,bossSpeed:45},
+ normal:{hp:120,damage:13,bossSpeed:65},
+ hard:{hp:100,damage:18,bossSpeed:85}
+};
+
+let mode='normal',hero,boss,stage=0;
+let running=false,transition=0,last=0,time=0;
+let keys={},particles=[],shake=0;
+let audio=null;
+
+const saveKey='evercharged_dq_progress_v2';
+
+function save(){
+ try{
+  localStorage.setItem(saveKey,JSON.stringify({
+   stage:stage,mode:mode
+  }));
+ }catch(e){}
+}
+function saved(){
+ try{return JSON.parse(localStorage.getItem(saveKey)||'null')}catch(e){return null}
+}
+function sound(freq=250,duration=.1,type='square'){
+ try{
+  audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+  if(audio.state==='suspended')audio.resume();
+  const o=audio.createOscillator(),g=audio.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(.09,audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
+  o.connect(g);g.connect(audio.destination);
+  o.start();o.stop(audio.currentTime+duration);
+ }catch(e){}
+}
+function showMenu(){
+ running=false;
+ $('#dq-play').classList.add('dq-hide');
+ $('#dq-end').classList.add('dq-hide');
+ $('#dq-menu').classList.remove('dq-hide');
+ const s=saved();
+ $('#dq-record').textContent=s&&s.stage>0?
+  'Сохранён прогресс: пройдено боссов — '+s.stage+' из 3':'Пока нет сохранённого прогресса.';
+ $('#dq-continue').classList.toggle('dq-hide',!(s&&s.stage>0&&s.stage<3));
+}
+function start(m,continueSaved=false){
+ const s=saved();
+ if(continueSaved&&s){
+  mode=modes[s.mode]?s.mode:'normal';
+  stage=Math.max(0,Math.min(2,s.stage||0));
+ }else{
+  mode=m;
+  stage=0;
+  try{localStorage.removeItem(saveKey)}catch(e){}
+ }
+ hero={x:175,y:350,hp:modes[mode].hp,face:1,attack:0,cool:0,inv:0,walk:0};
+ particles=[];
+ transition=0;
+ $('#dq-menu').classList.add('dq-hide');
+ $('#dq-end').classList.add('dq-hide');
+ $('#dq-play').classList.remove('dq-hide');
+ makeBoss();
+ running=true;
+ last=0;
+ canvas.focus();
+ sound(500,.15);
+}
+function makeBoss(){
+ const b=bosses[stage];
+ boss={x:690,y:350,hp:b.hp,max:b.hp,attack:1.8,flash:0,windup:0};
+ $('#dq-stage').textContent='БОСС '+(stage+1)+' / 3 — '+b.name;
+ updateHUD();
+}
+function updateHUD(){
+ $('#dq-hp').textContent='❤️ '+Math.ceil(hero.hp);
+ $('#dq-bhp').textContent='БОСС: '+Math.ceil(boss.hp);
+}
+function finish(win){
+ running=false;
+ $('#dq-play').classList.add('dq-hide');
+ $('#dq-end').classList.remove('dq-hide');
+ $('#dq-result').textContent=win?'ПОБЕДА! 🏆':'GAME OVER';
+ $('#dq-message').textContent=win?
+ 'Ты победил всех трёх гигантов! Ты настоящий герой!':
+ 'Босс победил. Попробуй ещё раз!';
+ if(win)try{localStorage.removeItem(saveKey)}catch(e){}
+ sound(win?850:75,.45);
+}
+function hit(){
+ if(!running||transition>0||hero.cool>0)return;
+ hero.cool=.42;
+ hero.attack=.22;
+ sound(330,.09);
+ const dx=boss.x-hero.x;
+ const dy=boss.y-hero.y;
+ hero.face=dx>=0?1:-1;
+ if(Math.abs(dx)<145&&Math.abs(dy)<100){
+  boss.hp=Math.max(0,boss.hp-22);
+  boss.flash=.16;
+  shake=5;
+  sound(110,.12);
+  for(let i=0;i<14;i++){
+   particles.push({
+    x:boss.x+(Math.random()-.5)*65,
+    y:boss.y-35+(Math.random()-.5)*65,
+    vx:(Math.random()-.5)*170,
+    vy:(Math.random()-.5)*170,
+    life:.45
+   });
+  }
+  updateHUD();
+  if(boss.hp<=0){
+   transition=1.5;
+   stage++;
+   save();
+   sound(850,.35);
+  }
+ }
+}
+function rect(x,y,w,h,c){
+ ctx.fillStyle=c;
+ ctx.fillRect(Math.round(x),Math.round(y),w,h);
+}
+function pixelText(t,x,y,size,color){
+ ctx.font='bold '+size+'px Arial';
+ ctx.fillStyle=color;
+ ctx.fillText(t,x,y);
+}
+function background(){
+ const g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,'#17243c');
+ g.addColorStop(.65,'#30374a');
+ g.addColorStop(1,'#66513d');
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+
+ // Далёкие горы и замок
+ for(let i=0;i<7;i++){
+  const x=i*150;
+  rect(x,165,100,250,'#202b40');
+  rect(x+20,125,60,45,'#202b40');
+  rect(x+38,95,25,30,'#202b40');
+  rect(x+39,225,22,50,'#111d30');
+ }
+ // Луна
+ rect(735,55,65,65,'#f5e7a5');
+ rect(755,45,60,60,'#17243c');
+ // Арочные колонны
+ for(let x of [45,810]){
+  rect(x,160,35,265,'#536077');
+  rect(x-12,150,60,20,'#8795a8');
+  rect(x+8,180,8,240,'#718096');
+ }
+ // Факелы
+ for(let x of [105,795]){
+  rect(x,260,9,145,'#805336');
+  rect(x-8,245,25,18,'#f08b35');
+  rect(x-4,226+Math.sin(time*9)*4,17,23,'#ffdc64');
+  rect(x+1,230+Math.sin(time*9)*4,7,13,'#fff4b0');
+ }
+ // Пол
+ rect(0,420,900,80,'#514b4b');
+ rect(0,420,900,9,'#b48a56');
+ for(let x=0;x<900;x+=60){
+  rect(x,448,35,3,'#776454');
+  rect(x+20,480,3,12,'#393747');
+ }
+}
+function drawHero(){
+ const x=hero.x,y=hero.y;
+ ctx.save();
+ ctx.translate(x,y);
+ if(hero.inv>0&&Math.floor(time*18)%2===0)ctx.globalAlpha=.35;
+ const step=Math.sin(hero.walk*10)*3;
+ // тень
+ rect(-23,24,48,8,'#242a35');
+ // плащ
+ rect(-18,-62,36,70,'#8e2943');
+ rect(-23,-52,8,48,'#b94250');
+ rect(-12,-2,12,10,'#64223b');
+ // ноги
+ rect(-15,-4,12,26+step,'#304f80');
+ rect(5,-4,12,26-step,'#304f80');
+ rect(-18,18+step,18,8,'#332b35');
+ rect(3,18-step,19,8,'#332b35');
+ // тело
+ rect(-22,-65,44,47,'#397da1');
+ rect(-15,-60,30,37,'#8ac4d1');
+ rect(-5,-60,10,35,'#d5b16a');
+ rect(-25,-59,8,30,'#c6d9e5');
+ rect(17,-59,8,30,'#c6d9e5');
+ // голова
+ rect(-16,-96,32,31,'#edbd8c');
+ rect(-19,-101,38,12,'#59394a');
+ rect(-14,-110,28,12,'#59394a');
+ rect(-11,-88,5,6,'#fff');
+ rect(7,-88,5,6,'#fff');
+ rect(-9,-86,3,4,'#26334a');
+ rect(9,-86,3,4,'#26334a');
+ rect(-5,-76,12,3,'#984c49');
+ // меч
+ if(hero.attack>0){
+  rect(18,-59,62,7,'#d9efff');
+  rect(71,-64,10,17,'#f5d06b');
+  rect(28,-63,44,3,'#fff');
+ }else{
+  rect(23,-48,8,38,'#d9efff');
+  rect(19,-49,17,5,'#e9bd5d');
+ }
+ // плечи
+ rect(-26,-62,12,15,'#d4e0e8');
+ rect(14,-62,12,15,'#d4e0e8');
+ ctx.restore();
+}
+function drawTitan(c){
+ // Каменный титан
+ rect(-54,-150,108,82,c);
+ rect(-65,-74,130,88,c);
+ rect(-91,-75,28,88,'#6c7889');
+ rect(63,-75,28,88,'#6c7889');
+ rect(-49,10,36,70,'#657184');
+ rect(13,10,36,70,'#657184');
+ rect(-32,-127,13,12,'#ffeb7c');
+ rect(19,-127,13,12,'#ffeb7c');
+ rect(-17,-91,34,7,'#566173');
+ rect(-46,-146,20,15,'#c1cbd3');
+ rect(28,-146,20,15,'#c1cbd3');
+ rect(-65,-45,18,15,'#c1cbd3');
+ rect(47,-45,18,15,'#c1cbd3');
+}
+function drawDragon(c){
+ // Дракон с крыльями, хвостом и рогами
+ rect(-48,-123,96,75,c);
+ rect(-62,-52,125,70,c);
+ rect(-125,-138,78,17,c);
+ rect(-132,-121,28,65,c);
+ rect(48,-138,78,17,c);
+ rect(104,-121,28,65,c);
+ rect(-39,-143,15,28,'#d6d7a3');
+ rect(24,-143,15,28,'#d6d7a3');
+ rect(-27,-112,12,11,'#fff17b');
+ rect(17,-112,12,11,'#fff17b');
+ rect(48,-35,75,12,'#278c58');
+ rect(104,-45,20,22,'#278c58');
+ rect(-42,14,29,60,'#237b50');
+ rect(15,14,29,60,'#237b50');
+ rect(-60,-75,22,18,'#a8f0b6');
+}
+function drawColossus(c){
+ // Тёмный бронированный колосс
+ rect(-58,-155,116,87,c);
+ rect(-75,-68,150,91,c);
+ rect(-105,-75,30,90,'#54446f');
+ rect(75,-75,30,90,'#54446f');
+ rect(-53,15,38,68,'#493b61');
+ rect(15,15,38,68,'#493b61');
+ rect(-35,-132,16,14,'#ff67df');
+ rect(20,-132,16,14,'#ff67df');
+ rect(-27,-92,54,12,'#453451');
+ rect(-69,-150,22,27,c);
+ rect(47,-150,22,27,c);
+ rect(-13,-63,26,18,'#d1a8ef');
+}
+function drawBoss(){
+ const b=bosses[stage];
+ ctx.save();
+ ctx.translate(boss.x,boss.y);
+ const scale=1.08;
+ ctx.scale(scale,scale);
+ const c=boss.flash>0?'#ffffff':b.color;
+ if(b.type===0)drawTitan(c);
+ if(b.type===1)drawDragon(c);
+ if(b.type===2)drawColossus(c);
+ ctx.restore();
+}
+function draw(){
+ ctx.save();
+ if(shake>0){
+  ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  shake*=.82;
+ }
+ background();
+ drawHero();
+ drawBoss();
+ // Полосы здоровья
+ rect(25,20,300,17,'#4d2c40');
+ rect(25,20,300*hero.hp/modes[mode].hp,17,'#43ed82');
+ rect(575,20,300,17,'#4d2c40');
+ rect(575,20,300*Math.max(0,boss.hp/boss.max),17,'#ed5475');
+ pixelText('ГЕРОЙ',25,58,15,'#b8ffc9');
+ pixelText(bosses[stage].name,575,58,15,'#ffd0db');
+ // Подсказка атаки
+ if(boss.windup>0){
+  pixelText('АТАКА БОССА!',390,100,18,'#ffb66b');
+ }
+ if(transition>0){
+  ctx.fillStyle='#101728bb';ctx.fillRect(0,0,W,H);
+  pixelText(stage>=3?'ПОБЕДА!':'БОСС ПОВЕРЖЕН!',285,245,32,'#8bffae');
+ }
+ particles.forEach(p=>rect(p.x,p.y,6,6,p.color));
+ ctx.restore();
+}
+function update(dt){
+ if(!running)return;
+ time+=dt;
+ hero.cool=Math.max(0,hero.cool-dt);
+ hero.attack=Math.max(0,hero.attack-dt);
+ hero.inv=Math.max(0,hero.inv-dt);
+ boss.flash=Math.max(0,boss.flash-dt);
+
+ if(transition>0){
+  transition-=dt;
+  if(transition<=0){
+   if(stage>=3){finish(true);return}
+   makeBoss();
+  }
+  draw();return;
+ }
+ let dx=0,dy=0;
+ if(keys.w)dy--;
+ if(keys.s)dy++;
+ if(keys.a)dx--;
+ if(keys.d)dx++;
+ const len=Math.hypot(dx,dy)||1;
+ const moving=dx!==0||dy!==0;
+ if(moving){
+  hero.x+=dx/len*230*dt;
+  hero.y+=dy/len*230*dt;
+  hero.walk+=dt*9;
+  if(dx)hero.face=dx>0?1:-1;
+ }
+ hero.x=Math.max(75,Math.min(825,hero.x));
+ hero.y=Math.max(300,Math.min(405,hero.y));
+
+ // Босс приближается к герою
+ const bx=hero.x-boss.x;
+ if(Math.abs(bx)>105){
+  boss.x+=Math.sign(bx)*modes[mode].bossSpeed*dt;
+ }
+ boss.x=Math.max(500,Math.min(830,boss.x));
+ boss.attack-=dt;
+ boss.windup=boss.attack<.55?boss.attack:0;
+ if(boss.attack<=0){
+  boss.attack=2.1;
+  if(Math.abs(hero.x-boss.x)<155&&Math.abs(hero.y-boss.y)<95&&hero.inv<=0){
+   hero.hp=Math.max(0,hero.hp-modes[mode].damage);
+   hero.inv=.9;
+   shake=10;
+   sound(90,.2,'sawtooth');
+   updateHUD();
+   if(hero.hp<=0){finish(false);return}
+  }
+ }
+ particles.forEach(p=>{
+  p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
+ });
+ particles=particles.filter(p=>p.life>0);
+ draw();
+}
+function loop(t){
+ if(!running)return;
+ const dt=Math.min((t-last)/1000||0,.04);
+ last=t;
+ update(dt);
+ if(running)requestAnimationFrame(loop);
+}
+root.querySelectorAll('[data-dq-start]').forEach(b=>{
+ b.addEventListener('click',()=>start(b.dataset.dqStart));
+});
+$('#dq-continue').onclick=()=>start('normal',true);
+$('#dq-again').onclick=()=>start('normal');
+$('#dq-menu-button').onclick=showMenu;
+canvas.addEventListener('pointerdown',e=>{
+ if(e.button===0&&running){
+  e.preventDefault();
+  hit();
+ }
+});
+document.addEventListener('keydown',e=>{
+ const k=e.key.toLowerCase();
+ if(['w','a','s','d'].includes(k)&&running&&root.contains(e.target)){
+  e.preventDefault();
+  keys[k]=true;
+ }
+});
+document.addEventListener('keyup',e=>{
+ keys[e.key.toLowerCase()]=false;
+});
+root.addEventListener('pointerdown',()=>{
+ if(audio&&audio.state==='suspended')audio.resume();
+});
+showMenu();
+draw();
+})();
+</script>
+
 </body>
 </html>
