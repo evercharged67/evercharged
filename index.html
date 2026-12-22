@@ -881,17 +881,66 @@ function resetScore() {
 #dq-game .arena{position:relative;max-width:900px;margin:auto}
 #dq-game #dq-overlay{display:none;position:absolute;inset:0;background:#07101be8;align-items:center;justify-content:center;padding:15px}
 #dq-game .result{background:#192b40;border:2px solid #8cff65;padding:25px;border-radius:15px;max-width:400px;width:100%}
-#dq-game #dq-mobile{display:none;max-width:900px;margin:12px auto;justify-content:space-between;align-items:center;gap:10px;touch-action:none;user-select:none;-webkit-user-select:none}
-#dq-game #dq-mobile button{width:55px;height:55px;padding:0;font-size:23px;background:#304b66;color:white;border:2px solid #8cff65;touch-action:none;user-select:none}
-#dq-game #dq-mobile .pad{text-align:center}
-#dq-game #dq-mobile #dq-attack{width:76px;height:76px;border-radius:50%;background:#913b48;font-size:30px}
+
+/* МОБИЛЬНОЕ УПРАВЛЕНИЕ */
+#dq-game #dq-mobile{
+ display:none;
+ width:100%;
+ max-width:900px;
+ margin:12px auto 5px;
+ padding:8px 10px;
+ justify-content:space-between;
+ align-items:flex-end;
+ gap:10px;
+ touch-action:none;
+ user-select:none;
+ -webkit-user-select:none;
+}
+#dq-game #dq-mobile .pad{
+ display:grid;
+ grid-template-columns:repeat(3,52px);
+ grid-template-rows:repeat(2,52px);
+ gap:4px;
+}
+#dq-game #dq-mobile button{
+ width:52px;
+ height:52px;
+ padding:0;
+ margin:0;
+ font-size:25px;
+ font-weight:bold;
+ color:white;
+ background:#304b66;
+ border:2px solid #8cff65;
+ border-radius:13px;
+ touch-action:none;
+ user-select:none;
+ -webkit-user-select:none;
+}
+#dq-game #dq-mobile button:active{background:#54834c}
+#dq-game #dq-mobile [data-move="up"]{grid-column:2}
+#dq-game #dq-mobile [data-move="left"]{grid-column:1;grid-row:2}
+#dq-game #dq-mobile [data-move="down"]{grid-column:2;grid-row:2}
+#dq-game #dq-mobile [data-move="right"]{grid-column:3;grid-row:2}
+#dq-game #dq-mobile #dq-attack{
+ width:82px;
+ height:82px;
+ border-radius:50%;
+ background:linear-gradient(145deg,#ed5264,#8b233d);
+ border:3px solid #ffb5c0;
+ font-size:32px;
+ box-shadow:0 0 14px #e84b67;
+}
 #dq-game .help{color:#c5d4e3;font-size:13px;line-height:1.7}
 @media(max-width:900px){
  #dq-game #dq-mobile{display:flex !important}
  #dq-game .hud{gap:5px}
  #dq-game .stat{font-size:12px;padding:8px 4px}
- #dq-game #dq-mobile button{width:48px;height:48px}
- #dq-game #dq-mobile #dq-attack{width:68px;height:68px}
+}
+@media(max-width:400px){
+ #dq-game #dq-mobile .pad{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px)}
+ #dq-game #dq-mobile button{width:46px;height:46px}
+ #dq-game #dq-mobile #dq-attack{width:70px;height:70px}
 }
 </style>
 
@@ -931,21 +980,20 @@ function resetScore() {
  </div>
 </div>
 
+<!-- КНОПКИ ТЕЛЕФОНА -->
 <div id="dq-mobile">
  <div class="pad">
   <button data-move="up">▲</button>
-  <div>
-   <button data-move="left">◀</button>
-   <button data-move="down">▼</button>
-   <button data-move="right">▶</button>
-  </div>
+  <button data-move="left">◀</button>
+  <button data-move="down">▼</button>
+  <button data-move="right">▶</button>
  </div>
- <button id="dq-attack">⚔️</button>
+ <button id="dq-attack" aria-label="Атака">⚔️</button>
 </div>
 
 <p class="help">
- <b>КОМПЬЮТЕР:</b> W A S D — движение, мышь — атака.<br>
- <b>ТЕЛЕФОН:</b> кнопки со стрелками — движение, ⚔️ — атака.
+ <b>КОМПЬЮТЕР:</b> W A S D — движение, левая кнопка мыши — атака.<br>
+ <b>ТЕЛЕФОН:</b> стрелки снизу — движение, круглая ⚔️ — атака.
 </p>
 
 <script>
@@ -959,8 +1007,7 @@ const canvas=$("dq-canvas");
 const ctx=canvas.getContext("2d");
 const W=900,H=500;
 
-let difficulty="easy";
-let running=false,stage=0,transitioning=false;
+let difficulty="easy",running=false,stage=0,transitioning=false;
 let last=0,cooldown=0,message="",messageTime=0;
 let audio=null,particles=[];
 let keys={up:false,down:false,left:false,right:false};
@@ -977,6 +1024,9 @@ const controls={
  ArrowUp:"up",ArrowLeft:"left",ArrowDown:"down",ArrowRight:"right"
 };
 
+function clearKeys(){
+ keys={up:false,down:false,left:false,right:false};
+}
 function keyDown(e){
  const k=controls[e.code];
  if(k&&running){keys[k]=true;e.preventDefault();}
@@ -987,11 +1037,7 @@ function keyUp(e){
 }
 document.addEventListener("keydown",keyDown);
 document.addEventListener("keyup",keyUp);
-window.addEventListener("blur",()=>clearKeys());
-
-function clearKeys(){
- keys={up:false,down:false,left:false,right:false};
-}
+window.addEventListener("blur",clearKeys);
 
 root.querySelectorAll("[data-move]").forEach(btn=>{
  const dir=btn.dataset.move;
@@ -1001,7 +1047,7 @@ root.querySelectorAll("[data-move]").forEach(btn=>{
   keys[dir]=true;
   try{btn.setPointerCapture(e.pointerId)}catch(err){}
  });
- const release=e=>{keys[dir]=false};
+ const release=()=>{keys[dir]=false};
  btn.addEventListener("pointerup",release);
  btn.addEventListener("pointercancel",release);
  btn.addEventListener("lostpointercapture",release);
@@ -1011,8 +1057,7 @@ function sound(freq,duration,type="square"){
  try{
   audio=audio||new(window.AudioContext||window.webkitAudioContext)();
   if(audio.state==="suspended")audio.resume();
-  const osc=audio.createOscillator();
-  const gain=audio.createGain();
+  const osc=audio.createOscillator(),gain=audio.createGain();
   osc.type=type;
   osc.frequency.setValueAtTime(freq,audio.currentTime);
   osc.frequency.exponentialRampToValueAtTime(Math.max(40,freq*.55),audio.currentTime+duration);
@@ -1026,7 +1071,6 @@ function say(t){message=t;messageTime=1.2}
 function particle(x,y,color){
  particles.push({x,y,vx:(Math.random()-.5)*250,vy:(Math.random()-.5)*250,life:.7,color});
 }
-
 function updateHud(){
  $("dq-stage").textContent="БОСС "+(stage+1)+" / 3";
  $("dq-bossname").textContent=names[stage];
@@ -1034,16 +1078,10 @@ function updateHud(){
  $("dq-herohp").textContent=Math.ceil(hero.hp)+" / 100";
  $("dq-herobar").style.width=Math.max(0,hero.hp/100*100)+"%";
 }
-
 function createBoss(){
- boss={
-  x:stage===0?720:740,y:350,
-  hp:maxBossHP[stage],max:maxBossHP[stage],
-  timer:1.5,flash:0
- };
+ boss={x:740,y:350,hp:maxBossHP[stage],max:maxBossHP[stage],timer:1.5,flash:0};
  updateHud();
 }
-
 function startGame(){
  stage=0;transitioning=false;running=true;
  hero.x=210;hero.y=350;hero.hp=100;
@@ -1055,7 +1093,6 @@ function startGame(){
  last=performance.now();
  requestAnimationFrame(loop);
 }
-
 function endGame(won){
  running=false;clearKeys();
  $("dq-overlay").style.display="flex";
@@ -1065,7 +1102,6 @@ function endGame(won){
  "Попробуй ещё раз и победи всех боссов!";
  sound(won?850:100,.5,won?"triangle":"sawtooth");
 }
-
 function nextBoss(){
  if(!running||!transitioning)return;
  stage++;
@@ -1077,12 +1113,10 @@ function nextBoss(){
  say("СЛЕДУЮЩИЙ БОСС!");
  sound(650,.3,"triangle");
 }
-
 function attack(){
  if(!running||cooldown>0||transitioning)return;
  cooldown=.38;hero.attack=.22;
- const dx=boss.x-hero.x;
- const dy=boss.y-hero.y;
+ const dx=boss.x-hero.x,dy=boss.y-hero.y;
  const dist=Math.hypot(dx,dy);
  if(dist<155&&dx*hero.face>-35){
   const damage=difficulty==="easy"?32:difficulty==="normal"?24:18;
@@ -1101,15 +1135,12 @@ function attack(){
  }else sound(330,.07);
  updateHud();
 }
-
 $("dq-attack").addEventListener("pointerdown",e=>{
  e.preventDefault();attack();
 });
-
 canvas.addEventListener("pointerdown",e=>{
  if(e.pointerType==="mouse")attack();
 });
-
 root.querySelectorAll("[data-diff]").forEach(btn=>{
  btn.addEventListener("click",()=>{
   difficulty=btn.dataset.diff;
@@ -1117,7 +1148,6 @@ root.querySelectorAll("[data-diff]").forEach(btn=>{
   btn.classList.add("selected");
  });
 });
-
 $("dq-start").addEventListener("click",startGame);
 $("dq-again").addEventListener("click",()=>{
  $("dq-menu").style.display="block";
@@ -1131,13 +1161,11 @@ function update(dt){
  hero.invuln=Math.max(0,hero.invuln-dt);
  boss.flash=Math.max(0,boss.flash-dt);
  messageTime=Math.max(0,messageTime-dt);
-
  let dx=0,dy=0;
  if(keys.up)dy--;
  if(keys.down)dy++;
  if(keys.left)dx--;
  if(keys.right)dx++;
-
  if(dx||dy){
   const len=Math.hypot(dx,dy);
   dx/=len;dy/=len;
@@ -1145,24 +1173,19 @@ function update(dt){
   hero.y+=dy*hero.speed*dt;
   if(dx)hero.face=dx>0?1:-1;
  }
-
  hero.x=Math.max(55,Math.min(845,hero.x));
  hero.y=Math.max(265,Math.min(425,hero.y));
-
  if(!transitioning){
   const bx=hero.x-boss.x,by=hero.y-boss.y;
   const dist=Math.hypot(bx,by);
   const speed=(stage===0?65:stage===1?82:95)*(difficulty==="hard"?1.25:1);
-
   if(dist>105){
    boss.x+=bx/(dist||1)*speed*dt;
    boss.y+=by/(dist||1)*speed*.55*dt;
   }
-
   boss.x=Math.max(100,Math.min(820,boss.x));
   boss.y=Math.max(275,Math.min(410,boss.y));
   boss.timer-=dt;
-
   if(boss.timer<=0&&dist<155){
    boss.timer=difficulty==="easy"?2.1:difficulty==="normal"?1.55:1.1;
    if(hero.invuln<=0){
@@ -1177,49 +1200,38 @@ function update(dt){
    }
   }
  }
-
  particles.forEach(p=>{
   p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;
  });
  particles=particles.filter(p=>p.life>0);
 }
-
 function rect(x,y,w,h,color){
  ctx.fillStyle=color;
  ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));
 }
-
 function background(){
  const sky=ctx.createLinearGradient(0,0,0,H);
  sky.addColorStop(0,"#142b4a");
  sky.addColorStop(.65,"#283654");
  sky.addColorStop(1,"#101b2c");
  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-
  ctx.fillStyle="#e9e6b0";
  ctx.beginPath();ctx.arc(735,80,35,0,Math.PI*2);ctx.fill();
-
- for(let i=0;i<45;i++){
-  rect((i*173+37)%900,(i*71+19)%210,3,3,"#b9d9ed");
- }
-
+ for(let i=0;i<45;i++)rect((i*173+37)%900,(i*71+19)%210,3,3,"#b9d9ed");
  rect(35,125,130,180,"#29394f");
  rect(20,105,45,200,"#344b64");
  rect(135,105,45,200,"#344b64");
  rect(20,95,45,15,"#59718a");
  rect(135,95,45,15,"#59718a");
-
  rect(690,135,165,170,"#29394f");
  rect(675,110,45,195,"#344b64");
  rect(825,110,45,195,"#344b64");
-
  for(const x of [205,695]){
   rect(x,235,9,90,"#8a593b");
   rect(x-5,222,19,20,"#ff9b37");
   rect(x-2,210,13,18,"#ffe36a");
   rect(x+1,202,7,12,"#fff2a3");
  }
-
  rect(0,305,900,195,"#354454");
  rect(0,305,900,9,"#71818a");
  for(let y=325;y<500;y+=42){
@@ -1228,18 +1240,13 @@ function background(){
  }
  for(let x=0;x<900;x+=90)rect(x,306,3,194,"#45596a");
 }
-
 function drawHero(){
- ctx.save();
- ctx.translate(hero.x,hero.y);
+ ctx.save();ctx.translate(hero.x,hero.y);
  if(hero.face<0)ctx.scale(-1,1);
  if(hero.invuln>0&&Math.floor(performance.now()/80)%2===0)ctx.globalAlpha=.4;
-
- ctx.globalAlpha*=.35;
- ctx.fillStyle="#050b14";
+ ctx.globalAlpha*=.35;ctx.fillStyle="#050b14";
  ctx.beginPath();ctx.ellipse(0,3,27,8,0,0,Math.PI*2);ctx.fill();
  ctx.globalAlpha=1;
-
  rect(-16,-69,27,50,"#9b263e");
  rect(-20,-57,8,36,"#d44250");
  rect(-13,-28,11,22,"#273b63");
@@ -1251,7 +1258,6 @@ function drawHero(){
  rect(-5,-67,12,35,"#d5e8e7");
  rect(-18,-34,38,7,"#e0b64c");
  rect(-4,-36,10,11,"#ffe08a");
-
  rect(-14,-101,29,27,"#e5b68c");
  rect(-15,-108,30,10,"#68422e");
  rect(-17,-101,7,17,"#68422e");
@@ -1262,11 +1268,9 @@ function drawHero(){
  rect(-18,-111,36,9,"#b8d3e0");
  rect(-13,-119,27,10,"#6da5bd");
  rect(-3,-126,7,9,"#ffe16b");
-
  rect(20,-63,7,39,"#a56b3b");
  rect(21,-92,5,31,"#e8f4f6");
  rect(19,-96,9,8,"#fff");
-
  if(hero.attack>0){
   ctx.strokeStyle="#fff4a3";ctx.lineWidth=7;
   ctx.beginPath();ctx.arc(16,-58,58,-1.1,.9);ctx.stroke();
@@ -1275,18 +1279,14 @@ function drawHero(){
  }
  ctx.restore();
 }
-
 function drawBoss(){
- ctx.save();
- ctx.translate(boss.x,boss.y);
- ctx.scale(stage===0?1.25:stage===1?1.3:1.4,stage===0?1.25:stage===1?1.3:1.4);
+ ctx.save();ctx.translate(boss.x,boss.y);
+ const scale=stage===0?1.25:stage===1?1.3:1.4;
+ ctx.scale(scale,scale);
  if(boss.flash>0)ctx.globalAlpha=.5;
-
- ctx.globalAlpha=.35;
- ctx.fillStyle="#000";
+ ctx.globalAlpha=.35;ctx.fillStyle="#000";
  ctx.beginPath();ctx.ellipse(0,3,55,12,0,0,Math.PI*2);ctx.fill();
  ctx.globalAlpha=1;
-
  if(stage===0){
   rect(-40,-105,80,84,"#697d8d");
   rect(-33,-119,66,20,"#8da2ae");
@@ -1339,44 +1339,32 @@ function drawBoss(){
  }
  ctx.restore();
 }
-
 function draw(){
  background();
  if(boss.y<hero.y){drawHero();drawBoss();}
  else{drawBoss();drawHero();}
-
  particles.forEach(p=>{
   ctx.globalAlpha=Math.max(0,p.life);
   rect(p.x,p.y,5,5,p.color);
  });
  ctx.globalAlpha=1;
-
- ctx.fillStyle="white";
- ctx.font="bold 18px Arial";
- ctx.textAlign="center";
+ ctx.fillStyle="white";ctx.font="bold 18px Arial";ctx.textAlign="center";
  ctx.fillText(names[stage]||"",450,35);
-
  if(messageTime>0){
-  ctx.fillStyle="#ffe58b";
-  ctx.font="bold 25px Arial";
+  ctx.fillStyle="#ffe58b";ctx.font="bold 25px Arial";
   ctx.fillText(message,450,75);
  }
  if(transitioning){
-  ctx.fillStyle="white";
-  ctx.font="bold 22px Arial";
+  ctx.fillStyle="white";ctx.font="bold 22px Arial";
   ctx.fillText("СЛЕДУЮЩИЙ БОСС...",450,125);
  }
 }
-
 function loop(now){
  if(!running)return;
  const dt=Math.min((now-last)/1000,.035);
- last=now;
- update(dt);
- draw();
+ last=now;update(dt);draw();
  if(running)requestAnimationFrame(loop);
 }
-
 draw();
 })();
 </script>
