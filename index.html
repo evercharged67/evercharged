@@ -865,68 +865,89 @@ function resetScore() {
 
 <section id="dq-game">
 <style>
-#dq-game{background:#101827;color:#fff;padding:24px 12px;border:1px solid #29445a;border-radius:18px;font-family:Arial,sans-serif;text-align:center;overflow:hidden}
+#dq-game{background:#101827;color:#fff;padding:22px 10px;border:1px solid #29445a;border-radius:18px;font-family:Arial,sans-serif;text-align:center;overflow:hidden}
 #dq-game *{box-sizing:border-box}
-#dq-game h2{color:#8cff65;font-size:30px;margin:5px 0 8px;text-shadow:0 0 15px #48ff69}
-#dq-game .dq-sub{color:#b9c9d8;margin:0 0 18px}
+#dq-game h2{color:#8cff65;font-size:30px;margin:5px;text-shadow:0 0 15px #48ff69}
+#dq-game .dq-sub{color:#b9c9d8;margin:8px 0 18px}
 #dq-game .dq-panel{max-width:900px;margin:12px auto;padding:14px;background:#17283b;border:1px solid #35516b;border-radius:12px}
-#dq-game .dq-btn{background:#72e34e;color:#102018;border:0;border-radius:9px;padding:12px 22px;font-weight:900;font-size:15px;cursor:pointer;margin:5px}
-#dq-game .dq-btn:hover{filter:brightness(1.15);transform:translateY(-1px)}
+#dq-game .dq-btn{background:#72e34e;color:#102018;border:0;border-radius:9px;padding:12px 20px;font-weight:900;font-size:15px;cursor:pointer;margin:5px}
 #dq-game .dq-choice{background:#263d55;color:white;border:2px solid #47627d}
 #dq-game .dq-choice.selected{border-color:#8cff65;background:#345b40}
 #dq-game .dq-hud{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;max-width:900px;margin:12px auto}
 #dq-game .dq-stat{background:#17283b;border:1px solid #35516b;padding:10px 14px;border-radius:9px;flex:1;min-width:130px}
 #dq-game .dq-bar{height:13px;background:#3a2631;border-radius:20px;overflow:hidden;margin-top:7px}
 #dq-game .dq-fill{height:100%;width:100%;background:linear-gradient(90deg,#ff4646,#ffb34d);transition:width .15s}
-#dq-game #dq-canvas{display:block;width:100%;max-width:900px;height:auto;margin:12px auto;border:3px solid #47627d;border-radius:12px;background:#17233b;image-rendering:pixelated;cursor:crosshair;touch-action:manipulation}
+#dq-game #dq-canvas{display:block;width:100%;max-width:900px;height:auto;margin:12px auto;border:3px solid #47627d;border-radius:12px;background:#17233b;image-rendering:pixelated;touch-action:none}
 #dq-game .dq-help{color:#c5d4e3;font-size:13px;line-height:1.7}
+#dq-game .dq-arena{position:relative;max-width:900px;margin:auto}
 #dq-game #dq-overlay{position:absolute;inset:0;background:#07101bdc;display:none;align-items:center;justify-content:center;border-radius:10px;padding:20px}
 #dq-game .dq-overlay-box{background:#17283b;border:2px solid #8cff65;border-radius:14px;padding:25px;max-width:420px;width:100%}
-#dq-game .dq-arena{position:relative;max-width:900px;margin:auto}
 #dq-game #dq-overlay h3{font-size:30px;color:#8cff65;margin:5px}
 #dq-game #dq-overlay p{color:#d4e1ee}
+#dq-game #dq-mobile{display:none;max-width:900px;margin:12px auto;justify-content:space-between;align-items:center;padding:8px 4px;touch-action:none}
+#dq-game .dq-pad{text-align:center}
+#dq-game .dq-pad button,#dq-game #dq-mobile-attack{width:54px;height:54px;margin:3px;border:2px solid #8cff65;border-radius:13px;background:#263d55;color:white;font-size:23px;font-weight:bold;touch-action:none;user-select:none;-webkit-user-select:none}
+#dq-game #dq-mobile-attack{width:78px;height:78px;border-radius:50%;background:#913b48;font-size:30px}
+@media(pointer:coarse){#dq-game #dq-mobile{display:flex}}
+@media(max-width:480px){
+ #dq-game{padding:12px 5px}
+ #dq-game h2{font-size:25px}
+ #dq-game .dq-pad button{width:48px;height:48px}
+ #dq-game #dq-mobile-attack{width:68px;height:68px}
+}
 </style>
 
 <h2>⚔ DUNGEON QUEST</h2>
 <p class="dq-sub">Three bosses. Three battles. One hero.</p>
 
 <div class="dq-panel" id="dq-menu">
-  <h3>Выбери сложность</h3>
-  <button class="dq-btn dq-choice selected" data-diff="easy">ЛЁГКАЯ</button>
-  <button class="dq-btn dq-choice" data-diff="normal">НОРМАЛЬНАЯ</button>
-  <button class="dq-btn dq-choice" data-diff="hard">СЛОЖНАЯ</button>
-  <p class="dq-help">Победи всех трёх боссов, чтобы пройти подземелье!</p>
-  <button class="dq-btn" id="dq-start">НАЧАТЬ ИГРУ</button>
+ <h3>Выбери сложность</h3>
+ <button class="dq-btn dq-choice selected" data-diff="easy">ЛЁГКАЯ</button>
+ <button class="dq-btn dq-choice" data-diff="normal">НОРМАЛЬНАЯ</button>
+ <button class="dq-btn dq-choice" data-diff="hard">СЛОЖНАЯ</button>
+ <p class="dq-help">Победи всех трёх боссов!</p>
+ <button class="dq-btn" id="dq-start">НАЧАТЬ ИГРУ</button>
 </div>
 
 <div class="dq-hud">
-  <div class="dq-stat">
-    <b id="dq-stage">БОСС 1 / 3</b>
-    <div id="dq-bossname">КАМЕННЫЙ ТИТАН</div>
-    <div class="dq-bar"><div class="dq-fill" id="dq-bossbar"></div></div>
-  </div>
-  <div class="dq-stat">
-    <b>❤️ ЗДОРОВЬЕ ГЕРОЯ</b>
-    <div id="dq-herohp">100 / 100</div>
-    <div class="dq-bar"><div class="dq-fill" id="dq-herobar" style="background:linear-gradient(90deg,#28d879,#a4ff65)"></div></div>
-  </div>
+ <div class="dq-stat">
+  <b id="dq-stage">БОСС 1 / 3</b>
+  <div id="dq-bossname">КАМЕННЫЙ ТИТАН</div>
+  <div class="dq-bar"><div class="dq-fill" id="dq-bossbar"></div></div>
+ </div>
+ <div class="dq-stat">
+  <b>❤️ ЗДОРОВЬЕ ГЕРОЯ</b>
+  <div id="dq-herohp">100 / 100</div>
+  <div class="dq-bar"><div class="dq-fill" id="dq-herobar" style="background:linear-gradient(90deg,#28d879,#a4ff65)"></div></div>
+ </div>
 </div>
 
 <div class="dq-arena">
-  <canvas id="dq-canvas" width="900" height="500"></canvas>
-  <div id="dq-overlay">
-    <div class="dq-overlay-box">
-      <h3 id="dq-result-title">ПОБЕДА!</h3>
-      <p id="dq-result-text">Ты победил!</p>
-      <button class="dq-btn" id="dq-again">ИГРАТЬ СНОВА</button>
-    </div>
+ <canvas id="dq-canvas" width="900" height="500"></canvas>
+ <div id="dq-overlay">
+  <div class="dq-overlay-box">
+   <h3 id="dq-result-title">ПОБЕДА!</h3>
+   <p id="dq-result-text"></p>
+   <button class="dq-btn" id="dq-again">ИГРАТЬ СНОВА</button>
   </div>
+ </div>
+</div>
+
+<div id="dq-mobile">
+ <div class="dq-pad">
+  <button data-move="up">▲</button>
+  <div>
+   <button data-move="left">◀</button>
+   <button data-move="down">▼</button>
+   <button data-move="right">▶</button>
+  </div>
+ </div>
+ <button id="dq-mobile-attack">⚔️</button>
 </div>
 
 <p class="dq-help">
-  <b>ДВИЖЕНИЕ:</b> W A S D или стрелки<br>
-  <b>АТАКА:</b> левая кнопка мыши по арене<br>
-  Побеждай боссов и переходи на следующий уровень!
+ <b>КОМПЬЮТЕР:</b> W A S D или стрелки — движение, левая кнопка мыши — атака.<br>
+ <b>ТЕЛЕФОН:</b> стрелки — движение, ⚔️ — атака.
 </p>
 
 <script>
@@ -935,30 +956,22 @@ const root=document.getElementById("dq-game");
 if(root.dataset.dqInit==="yes")return;
 root.dataset.dqInit="yes";
 
-const canvas=root.querySelector("#dq-canvas");
+const $=id=>root.querySelector("#"+id);
+const canvas=$("dq-canvas");
 const ctx=canvas.getContext("2d");
 const W=900,H=500;
-const $=id=>root.querySelector("#"+id);
 
-let difficulty="easy";
-let running=false;
-let stage=0;
-let transitioning=false;
-let lastTime=0;
-let attackCooldown=0;
-let attackFlash=0;
-let message="";
-let messageTime=0;
+let difficulty="easy",running=false,stage=0,transitioning=false;
+let lastTime=0,attackCooldown=0,message="",messageTime=0;
+let audio=null,particles=[];
 let keys={up:false,down:false,left:false,right:false};
-let audio=null;
 
-const bossNames=["КАМЕННЫЙ ТИТАН","ДРЕВНИЙ ДРАКОН","ТЁМНЫЙ КОЛОСС"];
-const bossColors=["#8b9aa5","#c34b32","#7650b5"];
-const bossMax=[180,230,290];
+const names=["КАМЕННЫЙ ТИТАН","ДРЕВНИЙ ДРАКОН","ТЁМНЫЙ КОЛОСС"];
+const colors=["#879ba6","#d35a39","#8766bd"];
+const hpValues=[180,230,290];
 
 const hero={x:220,y:350,hp:100,maxHp:100,speed:235,face:1,attack:0,invuln:0};
-let boss={x:700,y:340,hp:180,maxHp:180,attackTimer:1.5,flash:0};
-let particles=[];
+let boss={x:700,y:350,hp:180,maxHp:180,attackTimer:1.5,flash:0};
 
 const controls={
  KeyW:"up",KeyA:"left",KeyS:"down",KeyD:"right",
@@ -978,13 +991,31 @@ document.addEventListener("keydown",keyDown);
 document.addEventListener("keyup",keyUp);
 window.addEventListener("blur",()=>{keys={up:false,down:false,left:false,right:false};});
 
+root.querySelectorAll("[data-move]").forEach(btn=>{
+ const dir=btn.dataset.move;
+ btn.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  if(!running)return;
+  keys[dir]=true;
+  btn.setPointerCapture(e.pointerId);
+ });
+ function release(){keys[dir]=false;}
+ btn.addEventListener("pointerup",release);
+ btn.addEventListener("pointercancel",release);
+ btn.addEventListener("lostpointercapture",release);
+});
+$("dq-mobile-attack").addEventListener("pointerdown",e=>{
+ e.preventDefault();
+ attack();
+});
+
 function sound(freq,duration,type="square",volume=.035){
  try{
   audio=audio||new(window.AudioContext||window.webkitAudioContext)();
   if(audio.state==="suspended")audio.resume();
-  const osc=audio.createOscillator();
-  const gain=audio.createGain();
-  osc.type=type;osc.frequency.setValueAtTime(freq,audio.currentTime);
+  const osc=audio.createOscillator(),gain=audio.createGain();
+  osc.type=type;
+  osc.frequency.setValueAtTime(freq,audio.currentTime);
   osc.frequency.exponentialRampToValueAtTime(Math.max(40,freq*.55),audio.currentTime+duration);
   gain.gain.setValueAtTime(volume,audio.currentTime);
   gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
@@ -992,53 +1023,41 @@ function sound(freq,duration,type="square",volume=.035){
   osc.start();osc.stop(audio.currentTime+duration);
  }catch(e){}
 }
-function noiseSound(){
- sound(120,.18,"sawtooth",.05);
-}
 function setMessage(t){message=t;messageTime=1.1;}
+function spawnParticle(x,y,color){
+ particles.push({x,y,vx:(Math.random()-.5)*250,vy:(Math.random()-.5)*250,life:.5+Math.random()*.5,color});
+}
 
 function updateHud(){
  $("dq-stage").textContent="БОСС "+(stage+1)+" / 3";
- $("dq-bossname").textContent=bossNames[stage];
+ $("dq-bossname").textContent=names[stage];
  $("dq-bossbar").style.width=Math.max(0,boss.hp/boss.maxHp*100)+"%";
  $("dq-herohp").textContent=Math.ceil(hero.hp)+" / "+hero.maxHp;
  $("dq-herobar").style.width=Math.max(0,hero.hp/hero.maxHp*100)+"%";
 }
-
 function createBoss(){
- boss={
-  x:stage===1?720:735,y:stage===2?330:350,
-  hp:bossMax[stage],maxHp:bossMax[stage],
-  attackTimer:1.4,flash:0
- };
+ boss={x:stage===1?720:735,y:350,hp:hpValues[stage],maxHp:hpValues[stage],attackTimer:1.4,flash:0};
  updateHud();
 }
-
 function startGame(){
  stage=0;transitioning=false;running=true;
  hero.x=220;hero.y=350;hero.hp=100;hero.face=1;
  hero.attack=0;hero.invuln=0;
- particles=[];attackCooldown=0;attackFlash=0;
+ particles=[];attackCooldown=0;keys={up:false,down:false,left:false,right:false};
  $("dq-menu").style.display="none";
  $("dq-overlay").style.display="none";
  createBoss();
  lastTime=performance.now();
  requestAnimationFrame(loop);
 }
-
 function endGame(won){
  running=false;
+ keys={up:false,down:false,left:false,right:false};
  $("dq-overlay").style.display="flex";
  $("dq-result-title").textContent=won?"🏆 ПОБЕДА!":"GAME OVER";
- $("dq-result-text").textContent=won?
- "Ты победил всех трёх боссов! Подземелье пройдено!":
- "Босс оказался сильнее. Попробуй ещё раз!";
- sound(won?850:100,won?.5:.6,won?"triangle":"sawtooth",.06);
- if(won){
-  for(let i=0;i<45;i++)spawnParticle(450,200,"#aaff55");
- }
+ $("dq-result-text").textContent=won?"Ты победил всех трёх боссов! Подземелье пройдено!":"Босс оказался сильнее. Попробуй ещё раз!";
+ sound(won?850:100,.5,won?"triangle":"sawtooth",.06);
 }
-
 function nextBoss(){
  if(!running||!transitioning)return;
  stage++;
@@ -1049,43 +1068,32 @@ function nextBoss(){
  transitioning=false;
  setMessage("СЛЕДУЮЩИЙ БОСС!");
  sound(650,.35,"triangle",.06);
- updateHud();
 }
-
-function spawnParticle(x,y,color){
- particles.push({x,y,vx:(Math.random()-.5)*250,vy:(Math.random()-.5)*250,life:.5+Math.random()*.5,color});
-}
-
 function attack(){
  if(!running||attackCooldown>0||transitioning)return;
- attackCooldown=.38;hero.attack=.22;attackFlash=.18;
- const dx=boss.x-hero.x;
- const dy=boss.y-hero.y;
+ attackCooldown=.38;hero.attack=.22;
+ const dx=boss.x-hero.x,dy=boss.y-hero.y;
  const distance=Math.hypot(dx,dy);
- const inFront=dx*hero.face>-35;
- if(distance<155&&inFront){
+ if(distance<155&&dx*hero.face>-35){
   const damage=difficulty==="easy"?32:difficulty==="normal"?24:18;
   boss.hp=Math.max(0,boss.hp-damage);
   boss.flash=.15;
   sound(220,.13,"square",.05);
-  for(let i=0;i<9;i++)spawnParticle(boss.x-hero.face*30,boss.y-35,"#ffe17b");
+  for(let i=0;i<9;i++)spawnParticle(boss.x,boss.y-35,"#ffe17b");
   setMessage("УДАР! -"+damage);
   if(boss.hp<=0){
    transitioning=true;
    sound(760,.4,"triangle",.06);
    setMessage("БОСС ПОБЕЖДЁН!");
-   for(let i=0;i<25;i++)spawnParticle(boss.x,boss.y-40,bossColors[stage]);
+   for(let i=0;i<25;i++)spawnParticle(boss.x,boss.y-40,colors[stage]);
    setTimeout(nextBoss,1400);
   }
- }else{
-  sound(330,.07,"square",.025);
- }
+ }else sound(330,.07,"square",.025);
  updateHud();
 }
-
 canvas.addEventListener("pointerdown",e=>{
  if(!running)return;
- attack();
+ if(e.pointerType==="mouse")attack();
 });
 
 root.querySelectorAll("[data-diff]").forEach(btn=>{
@@ -1106,7 +1114,6 @@ function update(dt){
  attackCooldown=Math.max(0,attackCooldown-dt);
  hero.attack=Math.max(0,hero.attack-dt);
  hero.invuln=Math.max(0,hero.invuln-dt);
- attackFlash=Math.max(0,attackFlash-dt);
  boss.flash=Math.max(0,boss.flash-dt);
  messageTime=Math.max(0,messageTime-dt);
 
@@ -1126,8 +1133,7 @@ function update(dt){
  hero.y=Math.max(265,Math.min(425,hero.y));
 
  if(!transitioning){
-  const bx=hero.x-boss.x;
-  const by=hero.y-boss.y;
+  const bx=hero.x-boss.x,by=hero.y-boss.y;
   const dist=Math.hypot(bx,by);
   const speed=(stage===0?65:stage===1?82:95)*(difficulty==="hard"?1.25:1);
   if(dist>105){
@@ -1136,7 +1142,6 @@ function update(dt){
   }
   boss.x=Math.max(100,Math.min(820,boss.x));
   boss.y=Math.max(275,Math.min(410,boss.y));
-
   boss.attackTimer-=dt;
   if(boss.attackTimer<=0&&dist<155){
    boss.attackTimer=difficulty==="easy"?2.1:difficulty==="normal"?1.55:1.1;
@@ -1144,7 +1149,7 @@ function update(dt){
     const damage=difficulty==="easy"?7:difficulty==="normal"?11:16;
     hero.hp=Math.max(0,hero.hp-damage);
     hero.invuln=.65;
-    noiseSound();
+    sound(120,.18,"sawtooth",.05);
     setMessage("ТЫ ПОЛУЧИЛ УРОН!");
     for(let i=0;i<10;i++)spawnParticle(hero.x,hero.y-20,"#ff5656");
     updateHud();
@@ -1159,108 +1164,62 @@ function update(dt){
 function rect(x,y,w,h,color){
  ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));
 }
-function pixel(x,y,w,h,color){rect(x,y,w,h,color);}
-
 function drawBackground(){
  const sky=ctx.createLinearGradient(0,0,0,H);
  sky.addColorStop(0,"#142b4a");sky.addColorStop(.65,"#283654");sky.addColorStop(1,"#101b2c");
  ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-
- // moon
  ctx.fillStyle="#f6e7a5";ctx.beginPath();ctx.arc(735,80,35,0,Math.PI*2);ctx.fill();
  ctx.fillStyle="#d6d9e8";ctx.beginPath();ctx.arc(748,68,32,0,Math.PI*2);ctx.fill();
-
- // stars
- for(let i=0;i<45;i++){
-  const x=(i*173+37)%900,y=(i*71+19)%210;
-  rect(x,y,3,3,"#b9d9ed");
- }
- // castle
+ for(let i=0;i<45;i++){rect((i*173+37)%900,(i*71+19)%210,3,3,"#b9d9ed");}
  rect(35,125,130,180,"#29394f");
- rect(20,105,45,200,"#344b64");
- rect(135,105,45,200,"#344b64");
+ rect(20,105,45,200,"#344b64");rect(135,105,45,200,"#344b64");
  rect(20,95,45,15,"#59718a");rect(135,95,45,15,"#59718a");
  for(let i=0;i<4;i++)rect(30+i*35,175,15,45,"#101d31");
  rect(690,135,165,170,"#29394f");
- rect(675,110,45,195,"#344b64");
- rect(825,110,45,195,"#344b64");
+ rect(675,110,45,195,"#344b64");rect(825,110,45,195,"#344b64");
  for(let i=0;i<4;i++)rect(700+i*38,180,15,45,"#101d31");
-
- // torches
  for(const x of [205,695]){
-  rect(x,235,9,90,"#8a593b");
-  rect(x-5,222,19,20,"#ff9b37");
-  rect(x-2,210,13,18,"#ffe36a");
-  rect(x+1,202,7,12,"#fff2a3");
-  ctx.globalAlpha=.16;
-  ctx.fillStyle="#ff9c39";ctx.beginPath();ctx.arc(x+4,226,38,0,Math.PI*2);ctx.fill();
-  ctx.globalAlpha=1;
+  rect(x,235,9,90,"#8a593b");rect(x-5,222,19,20,"#ff9b37");
+  rect(x-2,210,13,18,"#ffe36a");rect(x+1,202,7,12,"#fff2a3");
+  ctx.globalAlpha=.16;ctx.fillStyle="#ff9c39";
+  ctx.beginPath();ctx.arc(x+4,226,38,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
  }
- // floor
- rect(0,305,900,195,"#354454");
- rect(0,305,900,9,"#71818a");
+ rect(0,305,900,195,"#354454");rect(0,305,900,9,"#71818a");
  for(let y=325;y<500;y+=42){
   rect(0,y,900,3,"#293746");
   for(let x=(y%2)*30;x<900;x+=100)rect(x,y+3,3,38,"#293746");
  }
  for(let x=0;x<900;x+=90)rect(x,306,3,194,"#45596a");
- // floor runes
  ctx.globalAlpha=.25;ctx.strokeStyle="#9ac9c4";ctx.lineWidth=3;
  for(const x of [320,450,580]){
   ctx.beginPath();ctx.arc(x,400,30,0,Math.PI*2);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(x-18,400);ctx.lineTo(x+18,400);ctx.moveTo(x,382);ctx.lineTo(x,418);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x-18,400);ctx.lineTo(x+18,400);
+  ctx.moveTo(x,382);ctx.lineTo(x,418);ctx.stroke();
  }
  ctx.globalAlpha=1;
 }
-
 function drawHero(){
- const x=Math.round(hero.x),y=Math.round(hero.y);
- ctx.save();
- ctx.translate(x,y);
+ ctx.save();ctx.translate(hero.x,hero.y);
  if(hero.face<0)ctx.scale(-1,1);
  if(hero.invuln>0&&Math.floor(performance.now()/80)%2===0)ctx.globalAlpha=.45;
-
- // shadow
- ctx.globalAlpha*=.35;ctx.fillStyle="#050b14";ctx.beginPath();ctx.ellipse(0,3,27,8,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
-
- // cape
- pixel(-16,-69,27,50,"#9b263e");
- pixel(-20,-57,8,36,"#d44250");
- pixel(-12,-20,18,8,"#6d1d37");
- // legs and boots
- pixel(-13,-28,11,22,"#273b63");
- pixel(5,-28,11,22,"#273b63");
- pixel(-16,-9,17,10,"#202637");
- pixel(3,-9,18,10,"#202637");
- pixel(-17,-1,19,5,"#a6b7c9");
- pixel(3,-1,19,5,"#a6b7c9");
- // body armor
- pixel(-18,-70,38,43,"#367d9a");
- pixel(-14,-67,30,34,"#55bdd0");
- pixel(-5,-67,12,35,"#d5e8e7");
- pixel(-19,-58,7,22,"#d4a74b");
- pixel(13,-58,7,22,"#d4a74b");
- // belt
- pixel(-18,-34,38,7,"#e0b64c");
- pixel(-4,-36,10,11,"#ffe08a");
- // neck and head
- pixel(-7,-81,15,12,"#e4b58b");
- pixel(-14,-104,29,27,"#e5b68c");
- pixel(-15,-108,30,10,"#68422e");
- pixel(-17,-101,7,17,"#68422e");
- pixel(12,-101,7,17,"#68422e");
- pixel(-8,-96,5,5,"#26394f");
- pixel(7,-96,5,5,"#26394f");
- pixel(-5,-86,12,3,"#9b4f48");
- // helmet
- pixel(-18,-111,36,9,"#b8d3e0");
- pixel(-13,-119,27,10,"#6da5bd");
- pixel(-3,-126,7,9,"#ffe16b");
- // sword
- pixel(20,-63,7,39,"#a56b3b");
- pixel(21,-92,5,31,"#e8f4f6");
- pixel(19,-96,9,8,"#ffffff");
- pixel(16,-65,15,5,"#f4d36d");
+ ctx.globalAlpha*=.35;ctx.fillStyle="#050b14";
+ ctx.beginPath();ctx.ellipse(0,3,27,8,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+ rect(-16,-69,27,50,"#9b263e");rect(-20,-57,8,36,"#d44250");
+ rect(-13,-28,11,22,"#273b63");rect(5,-28,11,22,"#273b63");
+ rect(-16,-9,17,10,"#202637");rect(3,-9,18,10,"#202637");
+ rect(-17,-1,19,5,"#a6b7c9");rect(3,-1,19,5,"#a6b7c9");
+ rect(-18,-70,38,43,"#367d9a");rect(-14,-67,30,34,"#55bdd0");
+ rect(-5,-67,12,35,"#d5e8e7");rect(-19,-58,7,22,"#d4a74b");
+ rect(13,-58,7,22,"#d4a74b");rect(-18,-34,38,7,"#e0b64c");
+ rect(-4,-36,10,11,"#ffe08a");
+ rect(-7,-81,15,12,"#e4b58b");rect(-14,-104,29,27,"#e5b68c");
+ rect(-15,-108,30,10,"#68422e");rect(-17,-101,7,17,"#68422e");
+ rect(12,-101,7,17,"#68422e");rect(-8,-96,5,5,"#26394f");
+ rect(7,-96,5,5,"#26394f");rect(-5,-86,12,3,"#9b4f48");
+ rect(-18,-111,36,9,"#b8d3e0");rect(-13,-119,27,10,"#6da5bd");
+ rect(-3,-126,7,9,"#ffe16b");
+ rect(20,-63,7,39,"#a56b3b");rect(21,-92,5,31,"#e8f4f6");
+ rect(19,-96,9,8,"#fff");rect(16,-65,15,5,"#f4d36d");
  if(hero.attack>0){
   ctx.strokeStyle="#fff4a3";ctx.lineWidth=7;
   ctx.beginPath();ctx.arc(16,-58,58,-1.1,.9);ctx.stroke();
@@ -1269,115 +1228,73 @@ function drawHero(){
  }
  ctx.restore();
 }
-
 function drawBoss(){
- const x=Math.round(boss.x),y=Math.round(boss.y);
+ ctx.save();ctx.translate(boss.x,boss.y);
  const scale=stage===0?1.25:stage===1?1.3:1.4;
- ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
+ ctx.scale(scale,scale);
  if(boss.flash>0)ctx.globalAlpha=.55;
-
- // shadow
- ctx.globalAlpha=.35;ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(0,3,55,12,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
-
+ ctx.globalAlpha=.35;ctx.fillStyle="#000";
+ ctx.beginPath();ctx.ellipse(0,3,55,12,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
  if(stage===0){
-  // stone titan
-  pixel(-40,-105,80,84,"#697d8d");
-  pixel(-33,-119,66,20,"#8da2ae");
-  pixel(-30,-96,60,59,"#879ba6");
-  pixel(-48,-87,18,56,"#657987");
-  pixel(30,-87,18,56,"#657987");
-  pixel(-39,-40,28,39,"#536878");
-  pixel(11,-40,28,39,"#536878");
-  pixel(-47,-7,39,12,"#394e60");
-  pixel(8,-7,39,12,"#394e60");
-  pixel(-25,-85,13,9,"#ffb33d");
-  pixel(12,-85,13,9,"#ffb33d");
-  pixel(-13,-60,28,8,"#3b4b58");
-  pixel(-12,-57,24,4,"#c6d4d5");
-  pixel(-7,-125,13,15,"#536878");
-  pixel(8,-126,13,15,"#536878");
-  pixel(-44,-73,12,15,"#536878");
-  pixel(33,-73,12,15,"#536878");
+  rect(-40,-105,80,84,"#697d8d");rect(-33,-119,66,20,"#8da2ae");
+  rect(-30,-96,60,59,"#879ba6");rect(-48,-87,18,56,"#657987");
+  rect(30,-87,18,56,"#657987");rect(-39,-40,28,39,"#536878");
+  rect(11,-40,28,39,"#536878");rect(-47,-7,39,12,"#394e60");
+  rect(8,-7,39,12,"#394e60");rect(-25,-85,13,9,"#ffb33d");
+  rect(12,-85,13,9,"#ffb33d");rect(-13,-60,28,8,"#3b4b58");
+  rect(-12,-57,24,4,"#c6d4d5");rect(-7,-125,13,15,"#536878");
+  rect(8,-126,13,15,"#536878");rect(-44,-73,12,15,"#536878");
+  rect(33,-73,12,15,"#536878");
  }else if(stage===1){
-  // dragon
-  pixel(-32,-99,65,67,"#a33d31");
-  pixel(-26,-114,54,25,"#d35a39");
-  pixel(-54,-91,30,15,"#e17642");
-  pixel(24,-91,30,15,"#e17642");
-  pixel(-72,-108,33,10,"#bd4935");
-  pixel(39,-108,33,10,"#bd4935");
-  pixel(-42,-70,17,38,"#8e302b");
-  pixel(25,-70,17,38,"#8e302b");
-  pixel(-30,-42,22,37,"#7e2d2b");
-  pixel(8,-42,22,37,"#7e2d2b");
-  pixel(-30,-108,12,9,"#ffdb5d");
-  pixel(14,-108,12,9,"#ffdb5d");
-  pixel(-12,-84,26,8,"#66252b");
-  pixel(-17,-126,12,20,"#f2b94b");
-  pixel(7,-126,12,20,"#f2b94b");
-  pixel(-80,-104,25,8,"#ef9b47");
-  pixel(55,-104,25,8,"#ef9b47");
-  pixel(-13,-30,25,7,"#ffb64a");
+  rect(-32,-99,65,67,"#a33d31");rect(-26,-114,54,25,"#d35a39");
+  rect(-54,-91,30,15,"#e17642");rect(24,-91,30,15,"#e17642");
+  rect(-72,-108,33,10,"#bd4935");rect(39,-108,33,10,"#bd4935");
+  rect(-42,-70,17,38,"#8e302b");rect(25,-70,17,38,"#8e302b");
+  rect(-30,-42,22,37,"#7e2d2b");rect(8,-42,22,37,"#7e2d2b");
+  rect(-30,-108,12,9,"#ffdb5d");rect(14,-108,12,9,"#ffdb5d");
+  rect(-12,-84,26,8,"#66252b");rect(-17,-126,12,20,"#f2b94b");
+  rect(7,-126,12,20,"#f2b94b");rect(-80,-104,25,8,"#ef9b47");
+  rect(55,-104,25,8,"#ef9b47");rect(-13,-30,25,7,"#ffb64a");
  }else{
-  // dark colossus
-  pixel(-45,-112,90,92,"#59448a");
-  pixel(-36,-126,72,22,"#8766bd");
-  pixel(-34,-105,68,70,"#7961aa");
-  pixel(-58,-93,22,63,"#47366f");
-  pixel(36,-93,22,63,"#47366f");
-  pixel(-42,-42,31,41,"#423260");
-  pixel(11,-42,31,41,"#423260");
-  pixel(-49,-6,42,12,"#28223e");
-  pixel(8,-6,42,12,"#28223e");
-  pixel(-27,-94,17,12,"#ff4d88");
-  pixel(10,-94,17,12,"#ff4d88");
-  pixel(-13,-70,28,9,"#332744");
-  pixel(-9,-67,20,4,"#d4b4ff");
-  pixel(-50,-120,16,25,"#c18bff");
-  pixel(34,-120,16,25,"#c18bff");
-  pixel(-12,-138,24,15,"#a98ae5");
+  rect(-45,-112,90,92,"#59448a");rect(-36,-126,72,22,"#8766bd");
+  rect(-34,-105,68,70,"#7961aa");rect(-58,-93,22,63,"#47366f");
+  rect(36,-93,22,63,"#47366f");rect(-42,-42,31,41,"#423260");
+  rect(11,-42,31,41,"#423260");rect(-49,-6,42,12,"#28223e");
+  rect(8,-6,42,12,"#28223e");rect(-27,-94,17,12,"#ff4d88");
+  rect(10,-94,17,12,"#ff4d88");rect(-13,-70,28,9,"#332744");
+  rect(-9,-67,20,4,"#d4b4ff");rect(-50,-120,16,25,"#c18bff");
+  rect(34,-120,16,25,"#c18bff");rect(-12,-138,24,15,"#a98ae5");
  }
  ctx.restore();
 }
-
 function draw(){
  drawBackground();
- // boss placement depth
  if(boss.y<hero.y){drawHero();drawBoss();}
  else{drawBoss();drawHero();}
-
  particles.forEach(p=>{
   ctx.globalAlpha=Math.max(0,p.life);
   rect(p.x,p.y,5,5,p.color);
  });
  ctx.globalAlpha=1;
-
- // boss name
  ctx.fillStyle="#fff";ctx.font="bold 18px Arial";ctx.textAlign="center";
- ctx.fillText(bossNames[stage]||"",450,35);
-
+ ctx.fillText(names[stage]||"",450,35);
  if(messageTime>0){
   ctx.fillStyle="#ffe58b";ctx.font="bold 25px Arial";
   ctx.fillText(message,450,75);
  }
  if(transitioning){
   ctx.fillStyle="#fff";ctx.font="bold 22px Arial";
-  ctx.fillText("ПОБЕДА! ГОТОВЬСЯ К СЛЕДУЮЩЕМУ БОССУ...",450,125);
+  ctx.fillText("ПОБЕДА! СЛЕДУЮЩИЙ БОСС...",450,125);
  }
 }
-
 function loop(now){
  if(!running)return;
  const dt=Math.min((now-lastTime)/1000,.035);
  lastTime=now;
- update(dt);
- draw();
+ update(dt);draw();
  if(running)requestAnimationFrame(loop);
 }
-
-drawBackground();
-drawHero();
-drawBoss();
+draw();
 })();
 </script>
 </section>
