@@ -145,40 +145,61 @@ section { padding: 75px 8%; }
 
 .section-title span { color: var(--green); }
 
-.games {
+.catalog-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
     gap: 22px;
 }
 
-.game-card {
+.catalog-card {
     background: var(--panel);
-    border: 1px solid #293322;
-    border-radius: 12px;
-    padding: 25px;
+    border: 1px solid #35432c;
+    border-radius: 14px;
+    padding: 22px;
+    text-align: center;
     transition: .25s;
 }
 
-.game-card:hover {
+.catalog-card:hover {
     transform: translateY(-6px);
     border-color: var(--green);
     box-shadow: 0 0 20px #a3ff1222;
 }
 
-.game-icon {
-    font-size: 42px;
-    margin-bottom: 18px;
+.catalog-card img {
+    width: 100px;
+    height: 100px;
+    object-fit: contain;
+    margin: 10px auto 18px;
 }
 
-.game-card h3 {
-    font-size: 21px;
+.catalog-card h3 {
     margin-bottom: 12px;
 }
 
-.game-card p {
+.catalog-card p {
     color: var(--muted);
     line-height: 1.6;
     font-size: 14px;
+    min-height: 45px;
+}
+
+.catalog-card a {
+    display: block;
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 7px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.play-link {
+    background: var(--green);
+    color: #080a08;
+}
+
+.download-link {
+    color: var(--green);
 }
 
 .clicker {
@@ -283,13 +304,14 @@ footer span { color: var(--green); }
 
     <nav>
         <a href="#home">Главная</a>
-        <a href="#games">Игры</a>
+        <a href="#catalog">Игры</a>
         <a href="#clicker">Мини-игра</a>
         <a href="#news">Новости</a>
     </nav>
 </header>
 
 <main>
+
     <div class="hero" id="home">
         <div class="tag">WELCOME TO THE NEXT LEVEL</div>
         <h1>PLAY.<br><span>WIN.</span><br>REPEAT.</h1>
@@ -298,36 +320,55 @@ footer span { color: var(--green); }
             Мир игр, развлечений и новых возможностей.
             Твоя игровая территория начинается здесь.
         </p>
-        <a class="main-button" href="#games">Исследовать сайт →</a>
+        <a class="main-button" href="#catalog">Открыть каталог →</a>
     </div>
 
-    <section id="games">
-        <h2 class="section-title">ПОПУЛЯРНЫЕ <span>ИГРЫ</span></h2>
+    <section id="catalog">
+        <div class="tag">EVERCHARGED GAME HUB</div>
+        <h2 class="section-title">GAME <span>CATALOG</span></h2>
 
-        <div class="games">
-            <div class="game-card">
-                <img src="roblox.png" alt="Roblox" style="width:100%; height:160px; object-fit:contain;">
-                <h3>Roblox</h3>
-                <p>Огромный мир пользовательских игр и приключений.</p>
+        <div class="catalog-grid">
+
+            <div class="catalog-card">
+                <img src="roblox.png" alt="Roblox">
+                <h3>ROBLOX</h3>
+                <p>Миллионы игр и приключений.</p>
+                <a class="play-link" href="https://www.roblox.com/" target="_blank" rel="noopener">ИГРАТЬ</a>
+                <a class="download-link" href="https://www.roblox.com/download" target="_blank" rel="noopener">СКАЧАТЬ ↓</a>
             </div>
 
-            <div class="game-card">
-                <div class="game-icon">🔫</div>
-                <h3>Counter-Strike 2</h3>
-                <p>Тактические сражения и командная игра.</p>
+            <div class="catalog-card">
+                <img src="https://www.google.com/s2/favicons?domain=fortnite.com&sz=256" alt="Fortnite">
+                <h3>FORTNITE</h3>
+                <p>Игровые режимы и события.</p>
+                <a class="play-link" href="https://www.fortnite.com/" target="_blank" rel="noopener">ИГРАТЬ</a>
+                <a class="download-link" href="https://store.epicgames.com/download" target="_blank" rel="noopener">СКАЧАТЬ ↓</a>
             </div>
 
-            <div class="game-card">
-                <div class="game-icon">⚡</div>
-                <h3>Fortnite</h3>
-                <p>Сражения, строительство и яркие события.</p>
+            <div class="catalog-card">
+                <img src="https://www.google.com/s2/favicons?domain=minecraft.net&sz=256" alt="Minecraft">
+                <h3>MINECRAFT</h3>
+                <p>Строй и создавай собственные миры.</p>
+                <a class="play-link" href="https://www.minecraft.net/" target="_blank" rel="noopener">ИГРАТЬ</a>
+                <a class="download-link" href="https://www.minecraft.net/download" target="_blank" rel="noopener">СКАЧАТЬ ↓</a>
             </div>
 
-            <div class="game-card">
-                <div class="game-icon">🏆</div>
-                <h3>Standoff 2</h3>
-                <p>Динамичные матчи и соревнования.</p>
+            <div class="catalog-card">
+                <img src="https://www.google.com/s2/favicons?domain=rocketleague.com&sz=256" alt="Rocket League">
+                <h3>ROCKET LEAGUE</h3>
+                <p>Футбол на автомобилях!</p>
+                <a class="play-link" href="https://www.rocketleague.com/" target="_blank" rel="noopener">ИГРАТЬ</a>
+                <a class="download-link" href="https://store.epicgames.com/download" target="_blank" rel="noopener">СКАЧАТЬ ↓</a>
             </div>
+
+            <div class="catalog-card">
+                <img src="https://www.google.com/s2/favicons?domain=store.steampowered.com&sz=256" alt="Steam">
+                <h3>STEAM</h3>
+                <p>Огромная библиотека компьютерных игр.</p>
+                <a class="play-link" href="https://store.steampowered.com/" target="_blank" rel="noopener">ОТКРЫТЬ STEAM</a>
+                <a class="download-link" href="https://store.steampowered.com/about/" target="_blank" rel="noopener">СКАЧАТЬ ↓</a>
+            </div>
+
         </div>
     </section>
 
@@ -357,6 +398,7 @@ footer span { color: var(--green); }
             </p>
         </div>
     </section>
+
 </main>
 
 <footer>
@@ -379,50 +421,3 @@ function resetScore() {
 
 </body>
 </html>
-
-<section id="catalog" style="padding:70px 8%;background:#080a08;color:white;font-family:Arial,sans-serif;">
-  <div style="color:#a3ff12;letter-spacing:4px;font-size:12px;font-weight:bold;">EVERCHARGED GAME HUB</div>
-  <h2 style="font-size:36px;margin:15px 0 30px;">GAME <span style="color:#a3ff12;">CATALOG</span></h2>
-
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px;">
-
-    <div style="background:#111711;border:1px solid #35432c;border-radius:14px;padding:22px;text-align:center;">
-      <img src="https://www.google.com/s2/favicons?domain=roblox.com&sz=256" style="width:100px;height:100px;object-fit:contain;margin:10px auto;">
-      <h3>ROBLOX</h3><p>Миллионы игр и приключений.</p>
-      <a href="https://www.roblox.com/" target="_blank" style="display:block;background:#a3ff12;color:#080a08;padding:12px;border-radius:7px;text-decoration:none;font-weight:bold;">ИГРАТЬ</a>
-      <a href="https://www.roblox.com/download" target="_blank" style="display:block;color:#a3ff12;padding:12px;text-decoration:none;">СКАЧАТЬ ↓</a>
-    </div>
-
-    <div style="background:#111711;border:1px solid #35432c;border-radius:14px;padding:22px;text-align:center;">
-      <img src="https://www.google.com/s2/favicons?domain=fortnite.com&sz=256" style="width:100px;height:100px;object-fit:contain;margin:10px auto;">
-      <h3>FORTNITE</h3><p>Игровые режимы и события.</p>
-      <a href="https://www.fortnite.com/" target="_blank" style="display:block;background:#a3ff12;color:#080a08;padding:12px;border-radius:7px;text-decoration:none;font-weight:bold;">ИГРАТЬ</a>
-      <a href="https://store.epicgames.com/download" target="_blank" style="display:block;color:#a3ff12;padding:12px;text-decoration:none;">СКАЧАТЬ ↓</a>
-    </div>
-
-    <div style="background:#111711;border:1px solid #35432c;border-radius:14px;padding:22px;text-align:center;">
-      <img src="https://www.google.com/s2/favicons?domain=minecraft.net&sz=256" style="width:100px;height:100px;object-fit:contain;margin:10px auto;">
-      <h3>MINECRAFT</h3><p>Строй и создавай собственные миры.</p>
-      <a href="https://www.minecraft.net/" target="_blank" style="display:block;background:#a3ff12;color:#080a08;padding:12px;border-radius:7px;text-decoration:none;font-weight:bold;">ИГРАТЬ</a>
-      <a href="https://www.minecraft.net/download" target="_blank" style="display:block;color:#a3ff12;padding:12px;text-decoration:none;">СКАЧАТЬ ↓</a>
-    </div>
-
-    <div style="background:#111711;border:1px solid #35432c;border-radius:14px;padding:22px;text-align:center;">
-      <img src="https://www.google.com/s2/favicons?domain=rocketleague.com&sz=256" style="width:100px;height:100px;object-fit:contain;margin:10px auto;">
-      <h3>ROCKET LEAGUE</h3><p>Футбол на автомобилях!</p>
-      <a href="https://www.rocketleague.com/" target="_blank" style="display:block;background:#a3ff12;color:#080a08;padding:12px;border-radius:7px;text-decoration:none;font-weight:bold;">ИГРАТЬ</a>
-      <a href="https://store.epicgames.com/download" target="_blank" style="display:block;color:#a3ff12;padding:12px;text-decoration:none;">СКАЧАТЬ ↓</a>
-    </div>
-
-    <div style="background:#111711;border:1px solid #35432c;border-radius:14px;padding:22px;text-align:center;">
-      <img src="https://www.google.com/s2/favicons?domain=store.steampowered.com&sz=256" style="width:100px;height:100px;object-fit:contain;margin:10px auto;">
-      <h3>STEAM</h3><p>Огромная библиотека компьютерных игр.</p>
-      <a href="https://store.steampowered.com/" target="_blank" style="display:block;background:#a3ff12;color:#080a08;padding:12px;border-radius:7px;text-decoration:none;font-weight:bold;">ОТКРЫТЬ STEAM</a>
-      <a href="https://store.steampowered.com/about/" target="_blank" style="display:block;color:#a3ff12;padding:12px;text-decoration:none;">СКАЧАТЬ ↓</a>
-    </div>
-
-  </div>
-</section>
-
-
-
