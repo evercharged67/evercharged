@@ -863,5 +863,440 @@ function resetScore() {
 })();
 </script>
 
+<section id="dq-game">
+<style>
+#dq-game{background:#101426;color:#fff;padding:20px;border:2px solid #4cff91;border-radius:18px;text-align:center;font-family:Arial,sans-serif;max-width:1000px;margin:25px auto;box-shadow:0 0 30px #19d96b35}
+#dq-game h2{color:#66ff9e;font-size:32px;margin:5px}
+#dq-game .dq-info{display:flex;justify-content:space-around;gap:12px;flex-wrap:wrap;margin:15px 0;color:#baffd1;font-weight:bold}
+#dq-game canvas{display:block;width:100%;height:auto;border:3px solid #58e994;border-radius:12px;image-rendering:pixelated;background:#17213a;cursor:crosshair;outline:none}
+#dq-game button,#dq-game select{background:#174b37;color:white;border:2px solid #58ef99;border-radius:9px;padding:12px 18px;font-weight:bold;margin:5px;cursor:pointer}
+#dq-game button:hover{background:#267a50}
+#dq-game .dq-menu{padding:12px}
+#dq-game .dq-hidden{display:none}
+#dq-game .dq-hint{color:#b6c5d9;font-size:14px;line-height:1.6}
+#dq-game .dq-health{height:12px;background:#252b40;border-radius:10px;overflow:hidden;margin:5px auto 12px;max-width:400px}
+#dq-game .dq-health div{height:100%;background:#52ef8c;width:100%;transition:width .15s}
+</style>
+
+<h2>⚔ DUNGEON QUEST</h2>
+<div class="dq-info">
+ <span id="dq-stage">БОСС 1 / 3</span>
+ <span id="dq-player-label">ГЕРОЙ: 100 HP</span>
+ <span id="dq-boss-label">КАМЕННЫЙ ТИТАН</span>
+</div>
+<div class="dq-health"><div id="dq-player-bar"></div></div>
+<div class="dq-health"><div id="dq-boss-bar" style="background:#f1b64e"></div></div>
+
+<div class="dq-menu" id="dq-menu">
+ <h3>ВЫБЕРИ СЛОЖНОСТЬ</h3>
+ <select id="dq-difficulty">
+  <option value="easy">Лёгкая</option>
+  <option value="normal" selected>Обычная</option>
+  <option value="hard">Сложная</option>
+ </select>
+ <br>
+ <button id="dq-start">НАЧАТЬ ПРИКЛЮЧЕНИЕ</button>
+ <p class="dq-hint">WASD или стрелки — движение<br>Левая кнопка мыши — удар мечом</p>
+</div>
+
+<canvas id="dq-canvas" width="960" height="540" tabindex="0"></canvas>
+
+<div class="dq-menu dq-hidden" id="dq-end">
+ <h2 id="dq-end-title">ПОБЕДА!</h2>
+ <p id="dq-end-message"></p>
+ <button id="dq-restart">ИГРАТЬ СНОВА</button>
+</div>
+
+<p class="dq-hint">Победи трёх боссов и стань легендой подземелья!</p>
+
+<script>
+(()=>{
+const root=document.getElementById("dq-game");
+if(root.dataset.started==="yes")return;
+root.dataset.started="yes";
+
+const $=id=>root.querySelector("#"+id);
+const canvas=$("dq-canvas");
+const ctx=canvas.getContext("2d");
+const W=960,H=540;
+
+const bossList=[
+ {name:"КАМЕННЫЙ ТИТАН",hp:180,color:"#8996a7",accent:"#f2c45c",type:0,scale:1.35},
+ {name:"ДРЕВНИЙ ДРАКОН",hp:220,color:"#b94142",accent:"#ffbd45",type:1,scale:1.2},
+ {name:"ТЁМНЫЙ КОЛОСС",hp:260,color:"#65429b",accent:"#e16cff",type:2,scale:1.5}
+];
+
+let hero,boss,stage=0,mode="normal";
+let running=false,transitioning=false;
+let keys={},attack=0,cooldown=0,heroInv=0;
+let particles=[],lastTime=0,frame=0;
+
+function sound(freq=300,duration=.12,type="square"){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  const ac=new AC();
+  const osc=ac.createOscillator(),gain=ac.createGain();
+  osc.type=type;osc.frequency.value=freq;
+  gain.gain.setValueAtTime(.07,ac.currentTime);
+  gain.gain.exponentialRampToValueAtTime(.001,ac.currentTime+duration);
+  osc.connect(gain);gain.connect(ac.destination);
+  osc.start();osc.stop(ac.currentTime+duration);
+ }catch(e){}
+}
+
+function startGame(){
+ mode=$("dq-difficulty").value;
+ stage=0;particles=[];keys={};
+ hero={x:220,y:405,hp:100,max:100,speed:4};
+ running=true;transitioning=false;
+ $("dq-menu").classList.add("dq-hidden");
+ $("dq-end").classList.add("dq-hidden");
+ canvas.focus();
+ createBoss();
+ sound(520,.2);
+}
+
+function createBoss(){
+ const b=bossList[stage];
+ boss={...b,x:740,y:405,max:b.hp,attackTimer:80,flash:0};
+ attack=0;cooldown=0;heroInv=0;
+ updateHud();
+}
+
+function updateHud(){
+ $("dq-stage").textContent="БОСС "+(stage+1)+" / 3";
+ $("dq-player-label").textContent="ГЕРОЙ: "+Math.max(0,Math.ceil(hero.hp))+" HP";
+ $("dq-boss-label").textContent=boss?boss.name:"";
+ $("dq-player-bar").style.width=Math.max(0,hero.hp/hero.max*100)+"%";
+ $("dq-boss-bar").style.width=boss?Math.max(0,boss.hp/boss.max*100)+"%":"0%";
+}
+
+function endGame(win){
+ running=false;transitioning=false;keys={};
+ $("dq-end").classList.remove("dq-hidden");
+ $("dq-end-title").textContent=win?"🏆 ПОБЕДА!":"GAME OVER";
+ $("dq-end-message").textContent=win?
+ "Ты победил всех трёх боссов! Подземелье пройдено!":
+ "Босс оказался сильнее. Попробуй ещё раз!";
+ sound(win?850:100,.5,win?"triangle":"sawtooth");
+}
+
+function nextBoss(){
+ if(!running||!transitioning)return;
+ stage++;
+ if(stage>=3){endGame(true);return;}
+ createBoss();
+ hero.hp=Math.min(100,hero.hp+20);
+ hero.x=220;hero.y=405;
+ transitioning=false;
+ updateHud();
+ sound(650,.3,"triangle");
+}
+
+function attackBoss(){
+ if(!running||transitioning||cooldown>0)return;
+ attack=15;cooldown=28;
+ sound(250,.12);
+ const dx=boss.x-hero.x,dy=boss.y-hero.y;
+ if(Math.abs(dx)<155&&Math.abs(dy)<100){
+  const damage=mode==="easy"?34:mode==="hard"?18:25;
+  boss.hp-=damage;boss.flash=9;
+  for(let i=0;i<12;i++){
+   particles.push({
+    x:boss.x+(Math.random()-.5)*70,
+    y:boss.y-65+(Math.random()-.5)*65,
+    vx:(Math.random()-.5)*6,
+    vy:-Math.random()*5,
+    life:25
+   });
+  }
+  sound(430,.1,"sawtooth");
+  if(boss.hp<=0){
+   boss.hp=0;transitioning=true;
+   updateHud();
+   sound(760,.35,"triangle");
+   setTimeout(nextBoss,1300);
+  }
+ }
+ updateHud();
+}
+
+// Управление: клавиши работают, пока игра запущена.
+document.addEventListener("keydown",e=>{
+ const k=e.key.toLowerCase();
+ if(running&&["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(k)){
+  keys[k]=true;
+  e.preventDefault();
+ }
+});
+document.addEventListener("keyup",e=>{
+ keys[e.key.toLowerCase()]=false;
+});
+window.addEventListener("blur",()=>{keys={};});
+
+canvas.addEventListener("pointerdown",e=>{
+ canvas.focus();
+ if(e.button===0)attackBoss();
+});
+
+function rect(x,y,w,h,color){
+ ctx.fillStyle=color;
+ ctx.fillRect(Math.round(x),Math.round(y),w,h);
+}
+
+function background(){
+ const sky=ctx.createLinearGradient(0,0,0,H);
+ sky.addColorStop(0,"#101d3d");
+ sky.addColorStop(.55,"#4b315b");
+ sky.addColorStop(1,"#c16a53");
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+
+ // Луна
+ ctx.fillStyle="#ffe7a4";
+ ctx.beginPath();ctx.arc(780,95,55,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#29304c";
+ ctx.beginPath();ctx.arc(803,78,50,0,Math.PI*2);ctx.fill();
+
+ // Звёзды
+ for(let i=0;i<45;i++){
+  const x=(i*193)%W,y=(i*73)%210;
+  rect(x,y,3,3,i%2?"#fff1b0":"#a9c8ef");
+ }
+
+ // Замок на заднем плане
+ for(let i=0;i<7;i++){
+  const x=i*155-20;
+  rect(x,190,105,190,"#29334f");
+  rect(x+15,140,75,55,"#374461");
+  rect(x+35,105,35,45,"#465371");
+  rect(x+45,80,15,28,"#59617a");
+  rect(x+23,235,18,35,"#f0a34d");
+  rect(x+68,285,18,35,"#f0a34d");
+  rect(x+43,315,22,65,"#171d35");
+ }
+
+ // Башни и флаги
+ for(const x of [60,850]){
+  rect(x,175,45,205,"#343c58");
+  rect(x-8,155,60,22,"#68718a");
+  rect(x+17,120,8,35,"#c8d4e6");
+  rect(x+25,125,35,20,"#bd3e5d");
+ }
+
+ // Стены
+ rect(0,365,W,55,"#55536b");
+ for(let x=0;x<W;x+=64){
+  rect(x,365,56,5,"#77748b");
+  rect(x+25,390,5,28,"#35354c");
+ }
+
+ // Пол
+ rect(0,420,W,120,"#34384e");
+ for(let y=425;y<540;y+=30){
+  for(let x=(y%2)*32;x<W;x+=64){
+   rect(x,y,58,3,"#555a70");
+  }
+ }
+ // Плитки и трещины
+ for(let i=0;i<25;i++){
+  const x=(i*137)%W,y=435+(i%4)*24;
+  rect(x,y,17,3,"#77728a");
+  rect(x+12,y+3,3,7,"#77728a");
+ }
+
+ // Факелы
+ for(const x of [100,860]){
+  rect(x,290,13,125,"#855332");
+  rect(x-8,275,29,24,"#df7638");
+  rect(x-3,260,19,20,"#ffcf55");
+  rect(x+2,252,9,12,"#fff0a0");
+ }
+}
+
+function drawHero(){
+ const x=hero.x,y=hero.y;
+ ctx.save();ctx.translate(x,y);
+ ctx.fillStyle="#151524";
+ ctx.beginPath();ctx.ellipse(0,5,35,10,0,0,Math.PI*2);ctx.fill();
+
+ // Плащ
+ rect(-27,-83,24,65,"#a92e54");
+ rect(-30,-65,8,44,"#e14c67");
+ // Ноги
+ rect(-19,-27,15,26,"#263f79");
+ rect(5,-27,15,26,"#263f79");
+ rect(-21,-5,19,9,"#e7c26b");
+ rect(4,-5,21,9,"#e7c26b");
+ // Броня
+ rect(-24,-81,48,55,"#347dc1");
+ rect(-18,-75,36,38,"#7bd1e9");
+ rect(-6,-78,12,42,"#f5cb68");
+ rect(-25,-68,10,30,"#c3d7e7");
+ rect(15,-68,10,30,"#c3d7e7");
+ // Голова
+ rect(-19,-111,38,32,"#e9b88b");
+ rect(-23,-119,46,19,"#b9d6e8");
+ rect(-16,-128,32,12,"#e8f3ff");
+ rect(-15,-104,30,7,"#35415e");
+ rect(-12,-100,7,4,"#fff26d");
+ rect(5,-100,7,4,"#fff26d");
+ // Меч и рукоять
+ rect(25,-83,8,55,"#e9f5ff");
+ rect(18,-84,22,7,"#f4ca65");
+ rect(26,-28,6,14,"#86542e");
+ rect(20,-16,18,6,"#e8c06b");
+ rect(18,-70,14,15,"#e9b88b");
+
+ if(attack>0){
+  ctx.strokeStyle="#b9f7ff";ctx.lineWidth=9;
+  ctx.beginPath();ctx.arc(22,-60,67,-1.55,.65);ctx.stroke();
+  ctx.strokeStyle="#fff1a4";ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(22,-60,75,-1.55,.65);ctx.stroke();
+ }
+ ctx.restore();
+}
+
+function drawBoss(){
+ const b=boss;
+ ctx.save();ctx.translate(b.x,b.y);ctx.scale(b.scale,b.scale);
+ ctx.fillStyle="#171522";
+ ctx.beginPath();ctx.ellipse(0,5,60,13,0,0,Math.PI*2);ctx.fill();
+
+ if(b.type===0){
+  // Каменный титан
+  rect(-43,-118,86,100,b.color);
+  rect(-62,-105,24,75,"#6d788c");
+  rect(38,-105,24,75,"#6d788c");
+  rect(-36,-22,26,29,"#747e8e");
+  rect(12,-22,26,29,"#747e8e");
+  rect(-35,-151,70,38,"#b7bdc6");
+  rect(-44,-158,20,20,"#747e8e");
+  rect(24,-158,20,20,"#747e8e");
+  rect(-23,-135,13,8,"#ffed70");
+  rect(10,-135,13,8,"#ffed70");
+  rect(-16,-115,32,8,"#43495d");
+  rect(-12,-85,24,28,b.accent);
+ }else if(b.type===1){
+  // Дракон
+  rect(-33,-111,66,92,b.color);
+  rect(-95,-126,65,53,"#7f3449");
+  rect(30,-126,65,53,"#7f3449");
+  rect(-98,-135,28,38,b.accent);
+  rect(70,-135,28,38,b.accent);
+  rect(-27,-151,54,39,"#d65c4e");
+  rect(-37,-163,14,25,b.accent);
+  rect(23,-163,14,25,b.accent);
+  rect(-17,-136,10,8,"#fff16a");
+  rect(8,-136,10,8,"#fff16a");
+  rect(-25,-22,21,30,"#792e40");
+  rect(8,-22,21,30,"#792e40");
+  rect(22,-79,50,12,b.accent);
+ }else{
+  // Тёмный колосс
+  rect(-47,-128,94,110,b.color);
+  rect(-68,-117,27,85,"#39275e");
+  rect(41,-117,27,85,"#39275e");
+  rect(-41,-160,82,38,"#8862b1");
+  rect(-51,-170,22,23,b.accent);
+  rect(29,-170,22,23,b.accent);
+  rect(-27,-141,16,10,"#ff80ff");
+  rect(11,-141,16,10,"#ff80ff");
+  rect(-25,-23,25,30,"#302448");
+  rect(8,-23,25,30,"#302448");
+  rect(-14,-94,28,40,b.accent);
+ }
+ if(b.flash>0)rect(-75,-180,150,185,"rgba(255,255,255,.35)");
+ ctx.restore();
+}
+
+function draw(){
+ background();
+ if(boss)drawBoss();
+ if(hero)drawHero();
+
+ // Частицы ударов
+ for(let i=particles.length-1;i>=0;i--){
+  const p=particles[i];
+  rect(p.x,p.y,6,6,"#ffe77c");
+  p.x+=p.vx;p.y+=p.vy;p.life--;
+  if(p.life<=0)particles.splice(i,1);
+ }
+
+ if(transitioning){
+  ctx.fillStyle="rgba(9,12,26,.65)";
+  ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="#fff2a4";
+  ctx.font="bold 34px Arial";ctx.textAlign="center";
+  ctx.fillText("БОСС ПОБЕЖДЁН!",W/2,245);
+  ctx.font="bold 20px Arial";
+  ctx.fillText("Готовься к следующему испытанию...",W/2,285);
+ }
+}
+
+function update(dt){
+ if(!running||transitioning)return;
+ const step=dt/16.67;
+ let dx=0,dy=0;
+ if(keys.w||keys.arrowup)dy--;
+ if(keys.s||keys.arrowdown)dy++;
+ if(keys.a||keys.arrowleft)dx--;
+ if(keys.d||keys.arrowright)dx++;
+
+ if(dx||dy){
+  const length=Math.hypot(dx,dy);
+  hero.x+=dx/length*hero.speed*step;
+  hero.y+=dy/length*hero.speed*step;
+ }
+ hero.x=Math.max(45,Math.min(915,hero.x));
+ hero.y=Math.max(350,Math.min(490,hero.y));
+
+ if(attack>0)attack=Math.max(0,attack-step);
+ if(cooldown>0)cooldown=Math.max(0,cooldown-step);
+ if(heroInv>0)heroInv=Math.max(0,heroInv-step);
+ if(boss.flash>0)boss.flash=Math.max(0,boss.flash-step);
+
+ const dx2=hero.x-boss.x,dy2=hero.y-boss.y;
+ const distance=Math.hypot(dx2,dy2);
+
+ if(distance>90){
+  boss.x+=dx2/distance*1.25*step;
+  boss.y+=dy2/distance*.35*step;
+ }
+ boss.x=Math.max(60,Math.min(900,boss.x));
+ boss.y=Math.max(350,Math.min(490,boss.y));
+
+ boss.attackTimer-=step;
+ if(boss.attackTimer<=0&&distance<135&&heroInv<=0){
+  const damage=mode==="easy"?7:mode==="hard"?17:12;
+  hero.hp-=damage;
+  heroInv=55;
+  boss.attackTimer=mode==="hard"?48:75;
+  sound(110,.18,"sawtooth");
+  if(hero.hp<=0){
+   hero.hp=0;updateHud();endGame(false);return;
+  }
+ }
+ updateHud();
+}
+
+function loop(time){
+ const dt=Math.min(40,time-lastTime||16.67);
+ lastTime=time;
+ frame++;
+ update(dt);
+ draw();
+ requestAnimationFrame(loop);
+}
+
+$("dq-start").addEventListener("click",startGame);
+$("dq-restart").addEventListener("click",()=>{
+ $("dq-end").classList.add("dq-hidden");
+ $("dq-menu").classList.remove("dq-hidden");
+});
+requestAnimationFrame(loop);
+})();
+</script>
+</section>
+
 </body>
 </html>
