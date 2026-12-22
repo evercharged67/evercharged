@@ -413,218 +413,452 @@ function resetScore() {
 
 <style>
 #pixel-game {
-  max-width: 950px;
-  margin: 45px auto;
-  padding: 20px;
-  background: #101713;
-  border: 1px solid #39ff78;
-  border-radius: 18px;
+  max-width: 1100px;
+  margin: 40px auto;
+  padding: 22px;
+  background: #090e0b;
   color: white;
-  font-family: Arial, sans-serif;
+  border: 2px solid #39ff78;
+  border-radius: 20px;
   text-align: center;
+  font-family: Arial, sans-serif;
 }
 #pixel-game h2 {
   color: #39ff78;
-  letter-spacing: 2px;
+  font-size: 30px;
+  letter-spacing: 3px;
 }
 #pixel-canvas {
   width: 100%;
   display: block;
-  background: #75c9f5;
-  border: 3px solid #39ff78;
-  border-radius: 10px;
+  background: #8bd8ff;
+  border: 2px solid #39ff78;
+  border-radius: 12px;
   image-rendering: pixelated;
 }
 #pixel-game button {
   background: #39ff78;
   color: #07110a;
   border: 0;
-  padding: 12px 22px;
-  margin: 12px 5px;
-  border-radius: 8px;
+  border-radius: 9px;
+  padding: 12px 20px;
+  margin: 7px;
   font-weight: bold;
   cursor: pointer;
 }
-#pixel-info {
+#pixel-hud {
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 10px;
   color: #39ff78;
   font-weight: bold;
+  padding: 12px;
+}
+#pixel-message {
+  color: #39ff78;
+  min-height: 24px;
   margin: 12px;
+}
+.pixel-controls button {
+  min-width: 65px;
+  font-size: 20px;
 }
 </style>
 
 <section id="pixel-game">
-  <h2>🎮 PIXEL ADVENTURE</h2>
-  <p>Собирай монетки и доберись до финиша!</p>
-  <div id="pixel-info">Монетки: 0 / 8</div>
-  <canvas id="pixel-canvas" width="900" height="420"></canvas>
-  <button id="pixel-start">ИГРАТЬ / ЗАНОВО</button>
-  <p>Управление: A / D или ← / →. Прыжок: SPACE или ↑</p>
-  <div id="pixel-message">Нажми «ИГРАТЬ», чтобы начать!</div>
+  <h2>PIXEL ADVENTURE</h2>
+  <p>Исследуй огромный лес, собирай монеты и найди финиш!</p>
+
+  <div id="pixel-hud">
+    <span id="pa-coins">🪙 0</span>
+    <span id="pa-lives">❤️ 3</span>
+    <span id="pa-level">🌲 Лесной мир</span>
+  </div>
+
+  <canvas id="pixel-canvas" width="960" height="500"></canvas>
+
+  <button id="pa-start">▶ НАЧАТЬ ИГРУ</button>
+  <button id="pa-sound">🔊 ЗВУК: ВКЛ</button>
+
+  <div class="pixel-controls">
+    <button id="pa-left">◀</button>
+    <button id="pa-jump">⬆ ПРЫЖОК</button>
+    <button id="pa-right">▶</button>
+  </div>
+
+  <div id="pixel-message">Нажми «НАЧАТЬ ИГРУ»!</div>
+  <p>Управление: A / D или стрелки. Прыжок: SPACE или W.</p>
 </section>
 
 <script>
 (() => {
   const canvas = document.getElementById("pixel-canvas");
   const ctx = canvas.getContext("2d");
-  const info = document.getElementById("pixel-info");
-  const message = document.getElementById("pixel-message");
+  const W = 960, H = 500;
+  const WORLD = 6500;
 
-  const ground = 365;
+  let player, camera, coins, lives, score, checkpoint;
+  let running = false, won = false;
+  let keys = {};
+  let soundOn = true;
+  let audio;
+
   const platforms = [
-    {x: 0, y: ground, w: 900, h: 55},
-    {x: 170, y: 290, w: 130, h: 18},
-    {x: 380, y: 235, w: 140, h: 18},
-    {x: 620, y: 285, w: 130, h: 18}
+    {x:0,y:430,w:700,h:70},
+    {x:780,y:430,w:650,h:70},
+    {x:1500,y:430,w:700,h:70},
+    {x:2280,y:430,w:750,h:70},
+    {x:3110,y:430,w:700,h:70},
+    {x:3880,y:430,w:700,h:70},
+    {x:4660,y:430,w:800,h:70},
+    {x:5540,y:430,w:960,h:70},
+
+    {x:230,y:345,w:150,h:18},
+    {x:480,y:285,w:150,h:18},
+    {x:850,y:350,w:150,h:18},
+    {x:1100,y:290,w:180,h:18},
+    {x:1600,y:340,w:160,h:18},
+    {x:1870,y:275,w:160,h:18},
+    {x:2380,y:340,w:170,h:18},
+    {x:2660,y:280,w:170,h:18},
+    {x:3210,y:345,w:170,h:18},
+    {x:3500,y:285,w:170,h:18},
+    {x:3980,y:340,w:170,h:18},
+    {x:4250,y:275,w:180,h:18},
+    {x:4770,y:340,w:170,h:18},
+    {x:5060,y:280,w:170,h:18},
+    {x:5650,y:345,w:170,h:18},
+    {x:5940,y:285,w:170,h:18}
   ];
 
-  const coinSpots = [
-    [210, 255], [270, 255], [420, 200], [480, 200],
-    [660, 250], [720, 250], [800, 325], [110, 325]
-  ];
+  const coinPlaces = [];
+  for (let x=170; x<6300; x+=145) {
+    coinPlaces.push({x, y: 390, taken:false});
+  }
+  platforms.slice(8).forEach(p => {
+    coinPlaces.push({x:p.x+p.w/2, y:p.y-35, taken:false});
+  });
 
-  let player, coins, score, running, won, keys;
-
-  function reset() {
-    player = {x: 40, y: 300, w: 25, h: 32, vx: 0, vy: 0, onGround: false};
-    coins = coinSpots.map(([x,y]) => ({x,y,taken:false}));
-    score = 0;
-    running = true;
-    won = false;
-    keys = {};
-    message.textContent = "Вперёд! Собери все монетки!";
-    info.textContent = "Монетки: 0 / 8";
-    draw();
+  const enemies = [];
+  for(let x=650; x<6100; x+=650) {
+    enemies.push({x:x, start:x, y:398, dir:1, alive:true});
   }
 
-  document.getElementById("pixel-start").addEventListener("click", reset);
+  const trees = [];
+  for(let x=80; x<WORLD; x+=260) {
+    trees.push({x:x, h:70+(x*7%60)});
+  }
+
+  function beep(freq=500, duration=0.1, type="square") {
+    if(!soundOn) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if(audio.state === "suspended") audio.resume();
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08,audio.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001,audio.currentTime+duration);
+      osc.connect(gain);
+      gain.connect(audio.destination);
+      osc.start();
+      osc.stop(audio.currentTime+duration);
+    } catch(e) {}
+  }
+
+  function reset() {
+    player = {
+      x:55,y:350,w:30,h:42,
+      vx:0,vy:0,ground:false,
+      invincible:0
+    };
+    camera = 0;
+    lives = 3;
+    score = 0;
+    checkpoint = 55;
+    coins.forEach(c => c.taken=false);
+    enemies.forEach(e => e.alive=true);
+    won = false;
+    running = true;
+    document.getElementById("pixel-message").textContent =
+      "Приключение началось! Собирай монетки!";
+    updateHud();
+    beep(600,0.15);
+  }
+
+  coins = coinPlaces;
+
+  function updateHud() {
+    document.getElementById("pa-coins").textContent = "🪙 " + score;
+    document.getElementById("pa-lives").textContent = "❤️ " + lives;
+  }
+
+  document.getElementById("pa-start").onclick = reset;
+  document.getElementById("pa-sound").onclick = () => {
+    soundOn = !soundOn;
+    document.getElementById("pa-sound").textContent =
+      soundOn ? "🔊 ЗВУК: ВКЛ" : "🔇 ЗВУК: ВЫКЛ";
+    if(soundOn) beep(650);
+  };
 
   document.addEventListener("keydown", e => {
-    if (["ArrowLeft","ArrowRight","ArrowUp","Space"].includes(e.code)) e.preventDefault();
+    if(["ArrowLeft","ArrowRight","ArrowUp","Space"].includes(e.code))
+      e.preventDefault();
     keys[e.code] = true;
   });
+  document.addEventListener("keyup", e => keys[e.code] = false);
 
-  document.addEventListener("keyup", e => {
-    keys[e.code] = false;
-  });
-
-  function draw() {
-    ctx.clearRect(0,0,900,420);
-
-    // Небо
-    ctx.fillStyle = "#75c9f5";
-    ctx.fillRect(0,0,900,420);
-
-    // Облака
-    ctx.fillStyle = "#ffffff";
-    [[100,65],[370,90],[700,55]].forEach(([x,y]) => {
-      ctx.fillRect(x,y,65,18);
-      ctx.fillRect(x+15,y-12,35,18);
+  function mobileButton(id, code) {
+    const b = document.getElementById(id);
+    b.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      keys[code] = true;
     });
+    ["pointerup","pointerleave","pointercancel"].forEach(ev =>
+      b.addEventListener(ev, () => keys[code] = false)
+    );
+  }
+  mobileButton("pa-left","ArrowLeft");
+  mobileButton("pa-right","ArrowRight");
+  mobileButton("pa-jump","Space");
+
+  function rectangle(x,y,w,h,color) {
+    ctx.fillStyle=color;
+    ctx.fillRect(Math.round(x),Math.round(y),w,h);
+  }
+
+  function drawBackground() {
+    const sky=ctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0,"#70cafa");
+    sky.addColorStop(1,"#d5f4ff");
+    ctx.fillStyle=sky;
+    ctx.fillRect(0,0,W,H);
 
     // Солнце
-    ctx.fillStyle = "#ffe66d";
-    ctx.fillRect(790,35,55,55);
+    rectangle(790-camera*0.08,55,65,65,"#ffe77a");
 
-    // Платформы
-    platforms.forEach(p => {
-      ctx.fillStyle = "#70452b";
-      ctx.fillRect(p.x,p.y,p.w,p.h);
-      ctx.fillStyle = "#42bd55";
-      ctx.fillRect(p.x,p.y,p.w,8);
+    // Дальние холмы
+    for(let i=0;i<8;i++) {
+      const x=i*220-(camera*0.2%220);
+      rectangle(x,315,150,120,"#77bd83");
+      rectangle(x+40,280,90,45,"#77bd83");
+    }
+
+    // Облака
+    for(let i=0;i<12;i++) {
+      const x=(i*300-camera*0.35)%1100;
+      rectangle(x,90+(i%3)*35,75,18,"#ffffff");
+      rectangle(x+18,75+(i%3)*35,40,20,"#ffffff");
+    }
+
+    // Деревья
+    trees.forEach(t=>{
+      const x=t.x-camera;
+      if(x < -100 || x > W+100) return;
+      rectangle(x+18,430-t.h,18,t.h,"#80502f");
+      rectangle(x,430-t.h-45,55,55,"#237d3d");
+      rectangle(x+9,430-t.h-65,38,35,"#35a94e");
+      rectangle(x+17,430-t.h-55,8,8,"#66d66a");
+    });
+  }
+
+  function drawWorld() {
+    platforms.forEach(p=>{
+      const x=p.x-camera;
+      if(x+p.w<0 || x>W) return;
+      rectangle(x,p.y,p.w,p.h,"#81502e");
+      rectangle(x,p.y,p.w,12,"#42bd55");
+      for(let a=20;a<p.w;a+=45)
+        rectangle(x+a,p.y+28,8,5,"#603b28");
     });
 
-    // Монетки
-    coins.forEach(c => {
-      if (c.taken) return;
-      ctx.fillStyle = "#ffdc36";
-      ctx.fillRect(c.x-7,c.y-7,14,14);
-      ctx.fillStyle = "#fff4a3";
-      ctx.fillRect(c.x-3,c.y-5,4,5);
+    coins.forEach(c=>{
+      if(c.taken) return;
+      const x=c.x-camera;
+      if(x<-30 || x>W+30) return;
+      rectangle(x-9,c.y-12,18,24,"#eaa900");
+      rectangle(x-6,c.y-9,12,18,"#ffdf36");
+      rectangle(x-3,c.y-7,4,7,"#fff5a3");
     });
+
+    enemies.forEach(e=>{
+      if(!e.alive) return;
+      const x=e.x-camera;
+      if(x<-40 || x>W+40) return;
+      rectangle(x,405,32,25,"#8c42b9");
+      rectangle(x+5,395,22,15,"#a85bd3");
+      rectangle(x+7,401,5,6,"#fff");
+      rectangle(x+20,401,5,6,"#fff");
+      rectangle(x+9,403,2,3,"#111");
+      rectangle(x+22,403,2,3,"#111");
+    });
+
+    // Контрольная точка
+    const cp=1900-camera;
+    rectangle(cp,340,6,90,"#eeeeee");
+    rectangle(cp+6,340,35,23,"#39ff78");
 
     // Финиш
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(850,285,5,80);
-    ctx.fillStyle = "#39ff78";
-    ctx.fillRect(855,285,35,23);
+    const fx=6400-camera;
+    rectangle(fx,310,8,120,"#ffffff");
+    rectangle(fx+8,310,55,35,"#39ff78");
+    rectangle(fx+8,345,55,35,"#111");
+  }
 
-    // Игрок
-    ctx.fillStyle = "#182cdb";
-    ctx.fillRect(player.x,player.y,player.w,player.h);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(player.x+15,player.y+7,5,5);
-    ctx.fillStyle = "#111111";
-    ctx.fillRect(player.x+17,player.y+8,2,2);
-    ctx.fillStyle = "#39ff78";
-    ctx.fillRect(player.x+3,player.y+player.h-5,8,5);
+  function drawPlayer() {
+    const x=player.x-camera, y=player.y;
+    // Тень
+    rectangle(x+2,y+player.h-2,28,5,"#426d50");
+
+    // Ноги
+    rectangle(x+5,y+29,9,13,"#243a91");
+    rectangle(x+18,y+29,9,13,"#243a91");
+    rectangle(x+3,y+38,12,5,"#202020");
+    rectangle(x+17,y+38,13,5,"#202020");
+
+    // Тело и куртка
+    rectangle(x+4,y+16,24,17,"#19a957");
+    rectangle(x+12,y+16,7,17,"#08783c");
+    rectangle(x+7,y+21,5,5,"#8dff9e");
+
+    // Руки
+    rectangle(x,y+19,6,13,"#f2b27e");
+    rectangle(x+27,y+19,6,13,"#f2b27e");
+
+    // Голова
+    rectangle(x+5,y+1,22,18,"#f4bd8a");
+    rectangle(x+4,y,24,7,"#54311e");
+    rectangle(x+7,y-4,18,7,"#54311e");
+    rectangle(x+9,y+9,4,5,"#ffffff");
+    rectangle(x+20,y+9,4,5,"#ffffff");
+    rectangle(x+11,y+11,2,3,"#171717");
+    rectangle(x+21,y+11,2,3,"#171717");
+    rectangle(x+14,y+16,6,2,"#a64b3a");
+  }
+
+  function respawn() {
+    lives--;
+    updateHud();
+    beep(160,0.25,"sawtooth");
+    if(lives<=0) {
+      running=false;
+      document.getElementById("pixel-message").textContent =
+        "Игра окончена! Нажми «НАЧАТЬ ИГРУ», чтобы попробовать снова.";
+      return;
+    }
+    player.x=checkpoint;
+    player.y=330;
+    player.vx=0;
+    player.vy=0;
+    player.invincible=100;
   }
 
   function update() {
-    if (!running || won) return;
+    if(!running || won) return;
 
-    player.vx = 0;
-    if (keys["ArrowRight"] || keys["KeyD"]) player.vx = 4;
-    if (keys["ArrowLeft"] || keys["KeyA"]) player.vx = -4;
+    const oldBottom=player.y+player.h;
+    player.vx=0;
+    if(keys.ArrowRight || keys.KeyD) player.vx=4;
+    if(keys.ArrowLeft || keys.KeyA) player.vx=-4;
 
-    if ((keys["Space"] || keys["ArrowUp"] || keys["KeyW"]) && player.onGround) {
-      player.vy = -12;
-      player.onGround = false;
+    if((keys.Space || keys.ArrowUp || keys.KeyW) && player.ground) {
+      player.vy=-13;
+      player.ground=false;
+      beep(420,0.13,"square");
+      setTimeout(()=>beep(720,0.1,"square"),65);
     }
 
-    player.x += player.vx;
-    player.x = Math.max(0,Math.min(875,player.x));
+    player.x+=player.vx;
+    player.x=Math.max(0,Math.min(WORLD-player.w,player.x));
 
-    const oldBottom = player.y + player.h;
-    player.vy += 0.55;
-    player.y += player.vy;
-    player.onGround = false;
+    player.vy+=0.58;
+    player.y+=player.vy;
+    player.ground=false;
 
-    platforms.forEach(p => {
-      if (
-        player.vy >= 0 &&
-        oldBottom <= p.y &&
-        player.y + player.h >= p.y &&
-        player.x + player.w > p.x &&
-        player.x < p.x + p.w
-      ) {
-        player.y = p.y - player.h;
-        player.vy = 0;
-        player.onGround = true;
+    platforms.forEach(p=>{
+      if(player.vy>=0 &&
+        oldBottom<=p.y &&
+        player.y+player.h>=p.y &&
+        player.x+player.w>p.x &&
+        player.x<p.x+p.w) {
+        player.y=p.y-player.h;
+        player.vy=0;
+        player.ground=true;
       }
     });
 
-    coins.forEach(c => {
-      if (!c.taken &&
-        Math.abs((player.x+12)-c.x) < 20 &&
-        Math.abs((player.y+16)-c.y) < 22) {
-        c.taken = true;
+    coins.forEach(c=>{
+      if(!c.taken &&
+        Math.abs(player.x+15-c.x)<22 &&
+        Math.abs(player.y+20-c.y)<25) {
+        c.taken=true;
         score++;
-        info.textContent = "Монетки: " + score + " / 8";
+        updateHud();
+        beep(850,0.09,"sine");
       }
     });
 
-    if (player.y > 450) {
-      running = false;
-      message.textContent = "Ой! Ты упал. Нажми «Заново»!";
+    enemies.forEach(e=>{
+      if(!e.alive) return;
+      e.x+=e.dir*1.1;
+      if(Math.abs(e.x-e.start)>75) e.dir*=-1;
+
+      if(player.x+player.w>e.x && player.x<e.x+32 &&
+         player.y+player.h>395 && player.y<430) {
+        if(player.vy>1 && oldBottom<=405) {
+          e.alive=false;
+          player.vy=-9;
+          beep(250,0.12);
+        } else if(player.invincible<=0) {
+          respawn();
+        }
+      }
+    });
+
+    if(player.x>1900 && checkpoint<1900) {
+      checkpoint=1930;
+      document.getElementById("pixel-message").textContent =
+        "🚩 Контрольная точка сохранена!";
+      beep(700,0.2);
     }
 
-    if (player.x > 825 && score === 8) {
-      won = true;
-      message.textContent = "🏆 ПОБЕДА! Ты собрал все монетки!";
-    } else if (player.x > 825) {
-      player.x = 825;
-      message.textContent = "Собери все 8 монеток, чтобы пройти уровень!";
+    if(player.invincible>0) player.invincible--;
+
+    if(player.y>550) respawn();
+
+    if(player.x>WORLD-100) {
+      won=true;
+      running=false;
+      beep(700,0.2);
+      setTimeout(()=>beep(950,0.3),160);
+      document.getElementById("pixel-message").textContent =
+        "🏆 ПОБЕДА! Ты прошёл PIXEL ADVENTURE! Монет собрано: "+score;
     }
 
-    draw();
+    camera=Math.max(0,Math.min(WORLD-W,player.x-330));
+  }
+
+  function draw() {
+    drawBackground();
+    drawWorld();
+    if(player && (player.invincible%10<7 || player.invincible===0))
+      drawPlayer();
   }
 
   function loop() {
     update();
+    if(player) draw();
     requestAnimationFrame(loop);
   }
 
-  reset();
+  player = {
+    x:55,y:350,w:30,h:42,
+    vx:0,vy:0,ground:false,invincible:0
+  };
+  camera=0;
+  draw();
   loop();
 })();
 </script>
